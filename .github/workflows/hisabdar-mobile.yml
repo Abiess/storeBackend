@@ -1,0 +1,35 @@
+name: HisabDar mobile checks
+on:
+  pull_request:
+    paths:
+      - 'hisabdar_app/**'
+      - '.github/workflows/hisabdar-mobile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hisabdar_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.5'
+          channel: stable
+      - name: Generate Android platform
+        run: flutter create --platforms=android --org ma.markt --project-name hisabdar .
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hisabdar-debug
+          path: hisabdar_app/build/app/outputs/flutter-apk/app-debug.apk
