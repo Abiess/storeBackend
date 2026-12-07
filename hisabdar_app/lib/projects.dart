@@ -192,11 +192,13 @@ class _ProjectsPageState extends State<ProjectsPage>
               leading: const Icon(Icons.home_work_outlined),
               title: Text(project['name'] as String),
               subtitle: Text(project['currency'] as String),
-              trailing: IconButton(
-                tooltip: context.t('edit'),
-                icon: const Icon(Icons.edit_outlined),
-                onPressed: () => _project(project),
-              ),
+              trailing: project['access'] == 'VIEW'
+                  ? null
+                  : IconButton(
+                      tooltip: context.t('edit'),
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => _project(project),
+                    ),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => _ProjectPage(widget.api, project, expire),
@@ -242,6 +244,8 @@ typedef _ProjectData = ({List<Json> contractors, List<Json> contracts});
 
 class _ProjectPageState extends State<_ProjectPage>
     with _RemotePage<_ProjectPage, _ProjectData> {
+  bool get _canEdit => widget.project['access'] != 'VIEW';
+
   int _tab = 0;
 
   String get _path => _projectPath(widget.project);
@@ -377,24 +381,35 @@ class _ProjectPageState extends State<_ProjectPage>
             '${context.t('remaining')}: ${context.money(minorUnits(balance, 'remaining'), _currency)}',
           ].join('\n'),
         ),
-        trailing: PopupMenuButton<String>(
-          tooltip: context.t('edit'),
-          onSelected: (action) => action == 'edit'
-              ? _contract(contractors, item)
-              : _deleteContract(item),
-          itemBuilder: (menuContext) => [
-            PopupMenuItem(value: 'edit', child: Text(menuContext.t('edit'))),
-            PopupMenuItem(
-              value: 'delete',
-              child: Text(menuContext.t('delete')),
-            ),
-          ],
-        ),
+        trailing: !_canEdit
+            ? null
+            : PopupMenuButton<String>(
+                tooltip: context.t('edit'),
+                onSelected: (action) => action == 'edit'
+                    ? _contract(contractors, item)
+                    : _deleteContract(item),
+                itemBuilder: (menuContext) => [
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: Text(menuContext.t('edit')),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(menuContext.t('delete')),
+                  ),
+                ],
+              ),
         onTap: () async {
           await Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) =>
-                  _PaymentsPage(widget.api, _path, item, _currency, expire),
+              builder: (_) => _PaymentsPage(
+                widget.api,
+                _path,
+                item,
+                _currency,
+                expire,
+                _canEdit,
+              ),
             ),
           );
           if (mounted) await reload();
@@ -405,7 +420,22 @@ class _ProjectPageState extends State<_ProjectPage>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.project['name'] as String)),
+    appBar: AppBar(
+      title: Text(widget.project['name'] as String),
+      actions: [
+        if (widget.project['access'] == 'OWNER')
+          IconButton(
+            tooltip: context.t('shareProject'),
+            icon: const Icon(Icons.group_add_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) =>
+                    _SharesPage(widget.api, '$_path/shares', expire),
+              ),
+            ),
+          ),
+      ],
+    ),
     bottomNavigationBar: NavigationBar(
       selectedIndex: _tab,
       onDestinationSelected: (index) => setState(() => _tab = index),
@@ -425,7 +455,10 @@ class _ProjectPageState extends State<_ProjectPage>
       final contracts = result.contracts;
       if (_tab == 1) {
         return list([
-          _SectionTitle(context.t('contractors'), add: _contractor),
+          _SectionTitle(
+            context.t('contractors'),
+            add: _canEdit ? _contractor : null,
+          ),
           if (contractors.isEmpty) _Empty(context.t('emptyContractors')),
           for (final person in contractors)
             Card(
@@ -438,11 +471,13 @@ class _ProjectPageState extends State<_ProjectPage>
                     person['phone'],
                   ].whereType<String>().where((s) => s.isNotEmpty).join('\n'),
                 ),
-                trailing: IconButton(
-                  tooltip: context.t('edit'),
-                  icon: const Icon(Icons.edit_outlined),
-                  onPressed: () => _contractor(person),
-                ),
+                trailing: !_canEdit
+                    ? null
+                    : IconButton(
+                        tooltip: context.t('edit'),
+                        icon: const Icon(Icons.edit_outlined),
+                        onPressed: () => _contractor(person),
+                      ),
               ),
             ),
         ]);
@@ -459,7 +494,7 @@ class _ProjectPageState extends State<_ProjectPage>
           }),
         _SectionTitle(
           context.t('contracts'),
-          add: () => _contract(contractors),
+          add: _canEdit ? () => _contract(contractors) : null,
         ),
         if (contracts.isEmpty) _Empty(context.t('emptyContracts')),
         for (final contract in contracts) _contractTile(contract, contractors),
@@ -477,8 +512,10 @@ class _PaymentsPage extends StatefulWidget {
     this.contract,
     this.currency,
     this.expire,
+    this.canEdit,
   );
 
+  final bool canEdit;
   final ConstructionApi api;
   final String projectPath;
   final Json contract;
@@ -575,18 +612,22 @@ class _PaymentsPageState extends State<_PaymentsPage>
         }),
         _SectionTitle(
           context.t('payments'),
-          add: minorUnits(balance, 'remaining') > BigInt.zero ? _payment : null,
+          add: widget.canEdit && minorUnits(balance, 'remaining') > BigInt.zero
+              ? _payment
+              : null,
         ),
         if (result.payments.isEmpty) _Empty(context.t('emptyPayments')),
         for (final payment in result.payments)
           Card(
             child: ListTile(
               leading: const Icon(Icons.payments_outlined),
-              trailing: IconButton(
-                tooltip: context.t('delete'),
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () => _deletePayment(payment),
-              ),
+              trailing: !widget.canEdit
+                  ? null
+                  : IconButton(
+                      tooltip: context.t('delete'),
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () => _deletePayment(payment),
+                    ),
               title: Text(
                 context.money(minorUnits(payment, 'amount'), widget.currency),
               ),
@@ -675,6 +716,77 @@ class _BalanceCard extends StatelessWidget {
             ),
         ],
       ),
+    ),
+  );
+}
+
+class _SharesPage extends StatefulWidget {
+  const _SharesPage(this.api, this.path, this.expire);
+
+  final ConstructionApi api;
+  final String path;
+  final VoidCallback expire;
+
+  @override
+  State<_SharesPage> createState() => _SharesPageState();
+}
+
+class _SharesPageState extends State<_SharesPage>
+    with _RemotePage<_SharesPage, List<Json>> {
+  @override
+  VoidCallback get expire => widget.expire;
+
+  @override
+  Future<List<Json>> fetch() => widget.api.list(widget.path);
+
+  Future<void> _share([Json? entry]) async {
+    final changed = await edit(
+      context,
+      title: 'shareProject',
+      expire: expire,
+      fields: [
+        if (entry == null)
+          const Field('username', max: 40, validate: validateUsername),
+        Field(
+          'access',
+          value: entry?['access'] ?? 'VIEW',
+          options: {
+            'VIEW': context.t('accessView'),
+            'EDIT': context.t('accessEdit'),
+            if (entry != null) 'REMOVE': context.t('accessRemove'),
+          },
+        ),
+      ],
+      save: (input) => widget.api.save(widget.path, {
+        ...input,
+        if (entry != null) 'username': entry['username'],
+      }, update: true),
+    );
+    if (changed && mounted) await reload();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(context.t('shareProject'))),
+    body: content(
+      (shares) => list([
+        _SectionTitle(context.t('access'), add: _share),
+        if (shares.isEmpty) _Empty(context.t('noShares')),
+        for (final share in shares)
+          ListTile(
+            title: Text(share['username'] as String),
+            subtitle: Text(
+              context.t(
+                share['access'] == 'EDIT' ? 'accessEdit' : 'accessView',
+              ),
+            ),
+            trailing: IconButton(
+              tooltip: context.t('edit'),
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => _share(share),
+            ),
+          ),
+      ]),
     ),
   );
 }

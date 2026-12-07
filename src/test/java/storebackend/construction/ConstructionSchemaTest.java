@@ -23,7 +23,7 @@ class ConstructionSchemaTest {
   }
  }
  @Test void emptyRepositoriesWork() {
-  assertTrue(projects.findByOwner_IdOrderByIdDesc(-1L).isEmpty());
+  assertTrue(projects.findVisible(-1L).isEmpty());
   assertTrue(contracts.findByProject_IdOrderByIdDesc(-1L).isEmpty());
   assertNull(payments.total(-1L));
  }

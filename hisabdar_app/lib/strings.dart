@@ -39,6 +39,12 @@ const _messages = <String, (String, String, String)>{
   ),
   'add': ('Hinzufügen', 'Ajouter', 'إضافة'),
   'edit': ('Bearbeiten', 'Modifier', 'تعديل'),
+  'shareProject': ('Projekt freigeben', 'Partager le projet', 'مشاركة المشروع'),
+  'access': ('Zugriff', 'Accès', 'صلاحية الوصول'),
+  'accessView': ('Ansehen', 'Consulter', 'عرض'),
+  'accessEdit': ('Bearbeiten', 'Modifier', 'تعديل'),
+  'accessRemove': ('Zugriff entziehen', 'Retirer l’accès', 'إلغاء الوصول'),
+  'noShares': ('Noch keine Freigaben', 'Aucun partage', 'لا توجد مشاركات'),
   'delete': ('Löschen', 'Supprimer', 'حذف'),
   'deleteContractTitle': (
     'Vertrag löschen?',
