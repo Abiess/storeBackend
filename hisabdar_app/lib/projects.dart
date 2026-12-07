@@ -335,8 +335,9 @@ class _ProjectPageState extends State<_ProjectPage>
           'deleteContractTitle',
           'deleteContractMessage',
         ) ||
-        !mounted)
+        !mounted) {
       return;
+    }
     try {
       await widget.api.delete('$_path/contracts/${contract['id']}');
       if (mounted) await reload();
@@ -544,8 +545,9 @@ class _PaymentsPageState extends State<_PaymentsPage>
           'deletePaymentTitle',
           'deletePaymentMessage',
         ) ||
-        !mounted)
+        !mounted) {
       return;
+    }
     try {
       await widget.api.delete('$_path/${payment['id']}');
       if (mounted) await reload();
