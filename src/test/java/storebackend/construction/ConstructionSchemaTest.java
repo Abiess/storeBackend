@@ -18,7 +18,7 @@ class ConstructionSchemaTest {
  @Autowired ConstructionPaymentRepository payments;
 
  @Test void constructionTablesExist() {
-  for(String table : new String[]{"construction_projects","construction_contractors","construction_contracts","construction_payments"}) {
+  for(String table : new String[]{"construction_accounts","construction_projects","construction_contractors","construction_contracts","construction_payments"}) {
    assertEquals(0L,jdbc.queryForObject("select count(*) from "+table,Long.class));
   }
  }
