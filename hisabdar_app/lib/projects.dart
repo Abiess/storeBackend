@@ -859,7 +859,7 @@ class _BalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    color: Theme.of(context).colorScheme.primaryContainer,
+    color: Theme.of(context).colorScheme.primary,
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -869,13 +869,21 @@ class _BalanceCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
                 children: [
-                  Expanded(child: Text(context.t(key))),
+                  Expanded(
+                    child: Text(
+                      context.t(key),
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
                   Flexible(
                     child: Text(
                       context.money(balance[key]!, currency),
-                      style: key == 'remaining'
-                          ? Theme.of(context).textTheme.titleMedium
-                          : null,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: key == 'remaining'
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
                       textAlign: TextAlign.end,
                     ),
                   ),
