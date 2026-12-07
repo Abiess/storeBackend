@@ -39,6 +39,7 @@ Future<Uint8List> buildProjectReport({
   final font = rtl ? arabic : latin;
   final fallback = rtl ? latin : arabic;
   final direction = rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr;
+  final arabicCharacters = RegExp(r'[\u0600-\u06ff]');
   pw.TextStyle style(double size, {PdfColor? color}) => pw.TextStyle(
     font: font,
     fontFallback: [fallback],
@@ -46,12 +47,26 @@ Future<Uint8List> buildProjectReport({
     color: color ?? PdfColors.blueGrey900,
   );
 
+  pw.Widget nameText(String value, double size, {PdfColor? color}) {
+    final isArabic = arabicCharacters.hasMatch(value);
+    return pw.Text(
+      value,
+      textDirection: isArabic ? pw.TextDirection.rtl : pw.TextDirection.ltr,
+      style: pw.TextStyle(
+        font: isArabic ? arabic : latin,
+        fontFallback: [isArabic ? latin : arabic],
+        fontSize: size,
+        color: color ?? PdfColors.blueGrey900,
+      ),
+    );
+  }
+
   pw.Widget amountRow(String key, String amount) => pw.Padding(
     padding: const pw.EdgeInsets.symmetric(vertical: 3),
     child: pw.Row(
       children: [
         pw.Expanded(child: pw.Text(labels[key]!, style: style(10))),
-        pw.Text(amount, style: style(10)),
+        nameText(amount, 10),
       ],
     ),
   );
@@ -63,25 +78,36 @@ Future<Uint8List> buildProjectReport({
       margin: const pw.EdgeInsets.all(36),
       textDirection: direction,
       maxPages: 200,
-      footer: (context) => pw.Text(
+      footer: (context) => nameText(
         'HisabDar · ${context.pageNumber}',
-        style: style(8, color: PdfColors.blueGrey500),
+        8,
+        color: PdfColors.blueGrey500,
       ),
       build: (context) => [
-        pw.Text('HisabDar', style: style(13, color: PdfColors.green700)),
+        nameText('HisabDar', 13, color: PdfColors.blue700),
         pw.SizedBox(height: 8),
         pw.Text(labels['projectReport']!, style: style(20)),
-        pw.Text(projectName, style: style(16)),
+        nameText(projectName, 16),
         pw.SizedBox(height: 4),
-        pw.Text(
-          '${labels['reportDate']}: ${DateFormat.yMd(locale).format(generatedAt)}',
-          style: style(9, color: PdfColors.blueGrey600),
+        pw.Row(
+          children: [
+            pw.Text(
+              '${labels['reportDate']}:',
+              style: style(9, color: PdfColors.blueGrey600),
+            ),
+            pw.SizedBox(width: 4),
+            nameText(
+              DateFormat.yMd(locale).format(generatedAt),
+              9,
+              color: PdfColors.blueGrey600,
+            ),
+          ],
         ),
         pw.SizedBox(height: 20),
         pw.Container(
           padding: const pw.EdgeInsets.all(12),
           decoration: pw.BoxDecoration(
-            color: PdfColors.green50,
+            color: PdfColors.blue50,
             borderRadius: pw.BorderRadius.circular(8),
           ),
           child: pw.Column(
@@ -107,11 +133,8 @@ Future<Uint8List> buildProjectReport({
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Text(contract.title, style: style(12)),
-                pw.Text(
-                  contract.contractor,
-                  style: style(9, color: PdfColors.blueGrey600),
-                ),
+                nameText(contract.title, 12),
+                nameText(contract.contractor, 9, color: PdfColors.blueGrey600),
                 pw.SizedBox(height: 6),
                 amountRow('agreed', contract.agreed),
                 amountRow('paid', contract.paid),
