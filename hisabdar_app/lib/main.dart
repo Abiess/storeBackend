@@ -74,9 +74,42 @@ class _HisabDarState extends State<HisabDar> {
     supportedLocales: locales,
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: ThemeData(
-      colorSchemeSeed: const Color(0xff087443),
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xff0753a5),
+        primary: const Color(0xff0753a5),
+      ),
+      scaffoldBackgroundColor: const Color(0xfff7f9fc),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xff0753a5),
+        foregroundColor: Colors.white,
+        centerTitle: true,
+        titleTextStyle: TextStyle(
+          color: Colors.white,
+          fontSize: 21,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Color(0xffdce2e9)),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
       ),
     ),
     home: _signedIn
