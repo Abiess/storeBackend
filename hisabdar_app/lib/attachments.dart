@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 
 import 'api.dart';
-import 'editor.dart';
 import 'strings.dart';
 
 class AttachmentsPage extends StatefulWidget {
@@ -90,8 +89,9 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
     if (!mounted || result == null) return;
     final picked = result.files.single;
     final path = picked.path;
-    if (path == null)
+    if (path == null) {
       throw const FileSystemException('Unable to read attachment');
+    }
     final file = File(path);
     if (await file.length() > ConstructionApi.maxAttachmentBytes) {
       throw const ApiException(413);
