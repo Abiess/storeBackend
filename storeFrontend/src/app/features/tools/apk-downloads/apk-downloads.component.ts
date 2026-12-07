@@ -59,6 +59,7 @@ export class ApkDownloadsComponent {
     { name: 'Documents', description: 'Persönlicher Dokumententresor', releaseTag: 'apk-flutter-latest', fileName: 'documents-debug.apk' },
     { name: 'Shop (Flutter)', description: 'Vorschau der Kunden-Shop-App', releaseTag: 'apk-flutter-latest', fileName: 'shop-preview-debug.apk' },
     { name: 'Shop Marrakesch', description: 'Kunden-Shop-App mit Marrakesch als Startshop', releaseTag: 'apk-flutter-latest', fileName: 'shop-marrakesch-debug.apk' },
+    { name: 'HisabDar', description: 'Bauprojekte, Handwerker, Verträge und Teilzahlungen verwalten', releaseTag: 'apk-hisabdar-latest', fileName: 'hisabdar-debug.apk' },
     { name: 'markt.ma (Capacitor)', description: 'Android-Testversion der markt.ma-Webplattform', releaseTag: 'apk-capacitor-latest', fileName: 'markt-ma-debug.apk' }
   ];
 
