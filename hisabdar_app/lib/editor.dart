@@ -97,7 +97,7 @@ class _EditorState extends State<_Editor> {
       _saving = true;
     });
     try {
-      await widget.save(_values);
+      await widget.save(Map.of(_values));
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
