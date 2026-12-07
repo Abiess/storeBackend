@@ -20,6 +20,10 @@
 	<string>6.0</string>
 	<key>CFBundleName</key>
 	<string>HisabDar</string>
+	<key>NSCameraUsageDescription</key>
+	<string>HisabDar benötigt die Kamera, um Fotos von Belegen aufzunehmen.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>HisabDar benötigt Zugriff auf Fotos, um Belege hinzuzufügen.</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

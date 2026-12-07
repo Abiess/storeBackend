@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:open_filex/open_filex.dart';
 
 import 'api.dart';
@@ -103,6 +104,55 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
     );
     if (mounted) await _refresh();
   });
+
+  Future<void> _takePhoto() => _perform(() async {
+    final photo = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      imageQuality: 80,
+      maxWidth: 1600,
+      requestFullMetadata: false,
+    );
+    if (!mounted || photo == null) return;
+    if (await photo.length() > ConstructionApi.maxAttachmentBytes) {
+      throw const ApiException(413);
+    }
+    final timestamp = DateTime.now().toUtc().toIso8601String().replaceAll(
+      RegExp(r'[^0-9]'),
+      '',
+    );
+    await widget.api.uploadAttachment(
+      _path(),
+      'Beleg-$timestamp.jpg',
+      await photo.readAsBytes(),
+    );
+    if (mounted) await _refresh();
+  });
+
+  Future<void> _showAddOptions() async {
+    final option = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(context.t('takeReceiptPhoto')),
+              onTap: () => Navigator.pop(context, 'camera'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.attach_file),
+              title: Text(context.t('chooseAttachment')),
+              onTap: () => Navigator.pop(context, 'file'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (option == 'camera') await _takePhoto();
+    if (option == 'file') await _add();
+  }
 
   Future<void> _open(Json file) => _perform(() async {
     final bytes = await widget.api.downloadAttachment(_path(file['id'] as int));
@@ -220,9 +270,9 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
     ),
     floatingActionButton: widget.canEdit
         ? FloatingActionButton.extended(
-            onPressed: _busy ? null : _add,
-            icon: const Icon(Icons.attach_file),
-            label: Text(context.t('addAttachment')),
+            onPressed: _busy ? null : _showAddOptions,
+            icon: const Icon(Icons.add),
+            label: Text(context.t('addReceipt')),
           )
         : null,
   );

@@ -58,6 +58,9 @@ const _messages = <String, (String, String, String)>{
     'إيصالات الدفع',
   ),
   'addAttachment': ('Datei hinzufügen', 'Ajouter un fichier', 'إضافة ملف'),
+  'takeReceiptPhoto': ('Foto aufnehmen', 'Prendre une photo', 'التقاط صورة'),
+  'chooseAttachment': ('Datei auswählen', 'Choisir un fichier', 'اختيار ملف'),
+  'addReceipt': ('Beleg hinzufügen', 'Ajouter un justificatif', 'إضافة إيصال'),
   'noAttachments': (
     'Noch keine Belege',
     'Aucune pièce jointe',
