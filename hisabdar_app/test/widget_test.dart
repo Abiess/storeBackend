@@ -90,6 +90,38 @@ void main() {
     expect(find.textContaining('250,50'), findsNWidgets(2));
   });
 
+  testWidgets('A payment can be recorded from the contract card', (
+    tester,
+  ) async {
+    final api = FakeConstructionApi();
+    await login(tester, api, 'bauleiter');
+    await tester.tap(find.text('Haus'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Zahlung hinzufügen'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, '250,50');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+
+    expect(api.payments, hasLength(1));
+    expect(find.text('Haus'), findsOneWidget);
+    expect(find.textContaining('749,50'), findsNWidgets(2));
+    expect(find.textContaining('250,50'), findsNWidgets(2));
+  });
+
+  testWidgets('View access cannot add a payment from a contract card', (
+    tester,
+  ) async {
+    final api = FakeConstructionApi();
+    api.projects.single['access'] = 'VIEW';
+    await login(tester, api, 'bauleiter');
+    await tester.tap(find.text('Haus'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Elektrik'), findsOneWidget);
+    expect(find.text('Zahlung hinzufügen'), findsNothing);
+  });
+
   testWidgets('Admin can provision an account', (tester) async {
     final api = FakeConstructionApi();
     await login(tester, api, 'admin@example.org');

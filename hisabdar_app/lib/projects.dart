@@ -366,54 +366,80 @@ class _ProjectPageState extends State<_ProjectPage>
     }
   }
 
+  Future<void> _addPayment(Json contract) async {
+    final changed = await _editPayment(
+      context,
+      widget.api,
+      '$_path/contracts/${contract['id']}/payments',
+      expire,
+    );
+    if (changed && mounted) await reload();
+  }
+
   Widget _contractTile(Json item, List<Json> contractors) {
     final person = contractors
         .where((person) => person['id'] == item['contractorId'])
         .firstOrNull;
     final balance = item['balance'] as Json;
     return Card(
-      child: ListTile(
-        leading: const Icon(Icons.description_outlined),
-        title: Text(item['title'] as String),
-        subtitle: Text(
-          [
-            if (person != null) person['name'] as String,
-            '${context.t('remaining')}: ${context.money(minorUnits(balance, 'remaining'), _currency)}',
-          ].join('\n'),
-        ),
-        trailing: !_canEdit
-            ? null
-            : PopupMenuButton<String>(
-                tooltip: context.t('edit'),
-                onSelected: (action) => action == 'edit'
-                    ? _contract(contractors, item)
-                    : _deleteContract(item),
-                itemBuilder: (menuContext) => [
-                  PopupMenuItem(
-                    value: 'edit',
-                    child: Text(menuContext.t('edit')),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: Text(item['title'] as String),
+            isThreeLine: true,
+            subtitle: Text(
+              [
+                if (person != null) person['name'] as String,
+                '${context.t('paid')}: ${context.money(minorUnits(balance, 'paid'), _currency)}',
+                '${context.t('remaining')}: ${context.money(minorUnits(balance, 'remaining'), _currency)}',
+              ].join('\n'),
+            ),
+            trailing: !_canEdit
+                ? null
+                : PopupMenuButton<String>(
+                    tooltip: context.t('edit'),
+                    onSelected: (action) => action == 'edit'
+                        ? _contract(contractors, item)
+                        : _deleteContract(item),
+                    itemBuilder: (menuContext) => [
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: Text(menuContext.t('edit')),
+                      ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Text(menuContext.t('delete')),
+                      ),
+                    ],
                   ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text(menuContext.t('delete')),
+            onTap: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => _PaymentsPage(
+                    widget.api,
+                    _path,
+                    item,
+                    _currency,
+                    expire,
+                    _canEdit,
                   ),
-                ],
-              ),
-        onTap: () async {
-          await Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => _PaymentsPage(
-                widget.api,
-                _path,
-                item,
-                _currency,
-                expire,
-                _canEdit,
+                ),
+              );
+              if (mounted) await reload();
+            },
+          ),
+          if (_canEdit && minorUnits(balance, 'remaining') > BigInt.zero)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 8),
+              child: TextButton.icon(
+                onPressed: () => _addPayment(item),
+                icon: const Icon(Icons.add),
+                label: Text(context.t('addPayment')),
               ),
             ),
-          );
-          if (mounted) await reload();
-        },
+        ],
       ),
     );
   }
@@ -503,6 +529,36 @@ class _ProjectPageState extends State<_ProjectPage>
   );
 }
 
+Future<bool> _editPayment(
+  BuildContext context,
+  ConstructionApi api,
+  String path,
+  VoidCallback expire,
+) => edit(
+  context,
+  title: 'addPayment',
+  expire: expire,
+  fields: [
+    amountField('amount', positive: true),
+    Field('paidOn', value: DateTime.now(), date: true),
+    Field(
+      'method',
+      value: 'CASH',
+      options: {
+        for (final method in ['CASH', 'TRANSFER', 'OTHER'])
+          method: context.t(method),
+      },
+    ),
+    const Field('note', max: 500, optional: true),
+  ],
+  save: (input) {
+    input['amount'] = decimalInput(input['amount'] as String);
+    final date = input['paidOn'] as DateTime;
+    input['paidOn'] = date.toIso8601String().split('T').first;
+    return api.save(path, input);
+  },
+);
+
 typedef _PaymentData = ({Json contract, List<Json> payments});
 
 class _PaymentsPage extends StatefulWidget {
@@ -549,30 +605,7 @@ class _PaymentsPageState extends State<_PaymentsPage>
   }
 
   Future<void> _payment() async {
-    final changed = await edit(
-      context,
-      title: 'payment',
-      expire: expire,
-      fields: [
-        amountField('amount', positive: true),
-        Field('paidOn', value: DateTime.now(), date: true),
-        Field(
-          'method',
-          value: 'CASH',
-          options: {
-            for (final method in ['CASH', 'TRANSFER', 'OTHER'])
-              method: context.t(method),
-          },
-        ),
-        const Field('note', max: 500, optional: true),
-      ],
-      save: (input) {
-        input['amount'] = decimalInput(input['amount'] as String);
-        final date = input['paidOn'] as DateTime;
-        input['paidOn'] = date.toIso8601String().split('T').first;
-        return widget.api.save(_path, input);
-      },
-    );
+    final changed = await _editPayment(context, widget.api, _path, expire);
     if (changed && mounted) await reload();
   }
 
