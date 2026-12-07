@@ -30,6 +30,10 @@ public class ConstructionAttachment {
  @Column(nullable = false, length = 40)
  private String mediaType;
 
+ // Legacy rows keep their bytes until they are opened and migrated.
+ @Column(length = 300)
+ private String objectKey;
+
  @Column(nullable = false, length = 5 * 1024 * 1024)
  private byte[] content;
 }

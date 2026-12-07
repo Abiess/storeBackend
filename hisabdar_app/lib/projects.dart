@@ -646,7 +646,11 @@ class _PaymentsPageState extends State<_PaymentsPage>
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(context.t('deleteError'))));
+      ).showSnackBar(SnackBar(content: Text(context.t(
+        error is ApiException && error.status == 409
+            ? 'deletePaymentBlocked'
+            : 'deleteError',
+      ))));
       await reload();
     }
   }
