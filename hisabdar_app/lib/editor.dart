@@ -113,22 +113,6 @@ class _EditorState extends State<_Editor> {
   }
 
   Widget _field(Field field) {
-    final decoration = InputDecoration(
-      labelText: context.t(field.label ?? field.key),
-    );
-    if (field.options case final options?) {
-      return DropdownButtonFormField<Object>(
-        initialValue: _values[field.key] as Object?,
-        isExpanded: true,
-        decoration: decoration,
-        items: [
-          for (final option in options.entries)
-            DropdownMenuItem(value: option.key, child: Text(option.value)),
-        ],
-        onChanged: _saving ? null : (value) => _values[field.key] = value,
-        validator: (value) => value == null ? context.t('required') : null,
-      );
-    }
     if (field.date) {
       final current = _values[field.key] as DateTime;
       return ListTile(
@@ -151,6 +135,22 @@ class _EditorState extends State<_Editor> {
                   setState(() => _values[field.key] = date);
                 }
               },
+      );
+    }
+    final decoration = InputDecoration(
+      labelText: context.t(field.label ?? field.key),
+    );
+    if (field.options case final options?) {
+      return DropdownButtonFormField<Object>(
+        initialValue: _values[field.key] as Object?,
+        isExpanded: true,
+        decoration: decoration,
+        items: [
+          for (final option in options.entries)
+            DropdownMenuItem(value: option.key, child: Text(option.value)),
+        ],
+        onChanged: _saving ? null : (value) => _values[field.key] = value,
+        validator: (value) => value == null ? context.t('required') : null,
       );
     }
     return TextFormField(
