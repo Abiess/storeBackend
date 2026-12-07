@@ -28,4 +28,31 @@ class ConstructionAccessTest {
   assertEquals(HttpStatus.UNAUTHORIZED,assertThrows(ResponseStatusException.class,()->controller.list(null)).getStatusCode());
   verifyNoInteractions(projects);
  }
+ @Test void cannotDeleteAnotherOwnersPayment() {
+  var projects=mock(ConstructionProjectRepository.class);
+  var contracts=mock(ConstructionContractRepository.class);
+  var payments=mock(ConstructionPaymentRepository.class);
+  var user=mock(User.class);
+  when(user.getId()).thenReturn(1L);
+  when(projects.findByIdAndOwner_Id(99L,1L)).thenReturn(Optional.empty());
+  var controller=new ConstructionController(projects,mock(ConstructionContractorRepository.class),contracts,payments);
+  assertEquals(HttpStatus.NOT_FOUND,assertThrows(ResponseStatusException.class,
+      ()->controller.deletePayment(user,99L,2L,3L)).getStatusCode());
+  verifyNoInteractions(contracts,payments);
+ }
+ @Test void cannotDeleteContractWithPayments() {
+  var projects=mock(ConstructionProjectRepository.class);
+  var contracts=mock(ConstructionContractRepository.class);
+  var payments=mock(ConstructionPaymentRepository.class);
+  var user=mock(User.class);
+  when(user.getId()).thenReturn(1L);
+  when(projects.findByIdAndOwner_Id(1L,1L)).thenReturn(Optional.of(new ConstructionProject()));
+  var contract=new ConstructionContract();
+  when(contracts.findByIdAndProject_Id(2L,1L)).thenReturn(Optional.of(contract));
+  when(payments.findByContract_IdOrderByPaidOnDescIdDesc(2L)).thenReturn(java.util.List.of(new ConstructionPayment()));
+  var controller=new ConstructionController(projects,mock(ConstructionContractorRepository.class),contracts,payments);
+  assertEquals(HttpStatus.CONFLICT,assertThrows(ResponseStatusException.class,
+      ()->controller.deleteContract(user,1L,2L)).getStatusCode());
+  verify(contracts,never()).delete(any());
+ }
 }

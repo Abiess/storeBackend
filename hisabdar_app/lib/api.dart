@@ -91,5 +91,9 @@ class ConstructionApi {
     await _request(update ? 'PUT' : 'POST', path, body);
   }
 
+  Future<void> delete(String path) async {
+    await _request('DELETE', path);
+  }
+
   Future<void> createAccount(Json body) => save('$_base/accounts', body);
 }

@@ -4,6 +4,30 @@ import 'api.dart';
 import 'editor.dart';
 import 'strings.dart';
 
+Future<bool> confirmDeletion(
+  BuildContext context,
+  String title,
+  String message,
+) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(dialogContext.t(title)),
+        content: Text(dialogContext.t(message)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(dialogContext.t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(dialogContext.t('delete')),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
 class ProjectsPage extends StatefulWidget {
   const ProjectsPage({
     super.key,
@@ -305,6 +329,39 @@ class _ProjectPageState extends State<_ProjectPage>
     if (changed && mounted) await reload();
   }
 
+  Future<void> _deleteContract(Json contract) async {
+    if (!await confirmDeletion(
+          context,
+          'deleteContractTitle',
+          'deleteContractMessage',
+        ) ||
+        !mounted) {
+      return;
+    }
+    try {
+      await widget.api.delete('$_path/contracts/${contract['id']}');
+      if (mounted) await reload();
+    } catch (error) {
+      if (!mounted) return;
+      if (error is ApiException && error.status == 401) {
+        expire();
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.t(
+              error is ApiException && error.status == 409
+                  ? 'deleteBlocked'
+                  : 'deleteError',
+            ),
+          ),
+        ),
+      );
+      await reload();
+    }
+  }
+
   Widget _contractTile(Json item, List<Json> contractors) {
     final person = contractors
         .where((person) => person['id'] == item['contractorId'])
@@ -320,10 +377,18 @@ class _ProjectPageState extends State<_ProjectPage>
             '${context.t('remaining')}: ${context.money(minorUnits(balance, 'remaining'), _currency)}',
           ].join('\n'),
         ),
-        trailing: IconButton(
+        trailing: PopupMenuButton<String>(
           tooltip: context.t('edit'),
-          icon: const Icon(Icons.edit_outlined),
-          onPressed: () => _contract(contractors, item),
+          onSelected: (action) => action == 'edit'
+              ? _contract(contractors, item)
+              : _deleteContract(item),
+          itemBuilder: (menuContext) => [
+            PopupMenuItem(value: 'edit', child: Text(menuContext.t('edit'))),
+            PopupMenuItem(
+              value: 'delete',
+              child: Text(menuContext.t('delete')),
+            ),
+          ],
         ),
         onTap: () async {
           await Navigator.of(context).push(
@@ -474,6 +539,31 @@ class _PaymentsPageState extends State<_PaymentsPage>
     if (changed && mounted) await reload();
   }
 
+  Future<void> _deletePayment(Json payment) async {
+    if (!await confirmDeletion(
+          context,
+          'deletePaymentTitle',
+          'deletePaymentMessage',
+        ) ||
+        !mounted) {
+      return;
+    }
+    try {
+      await widget.api.delete('$_path/${payment['id']}');
+      if (mounted) await reload();
+    } catch (error) {
+      if (!mounted) return;
+      if (error is ApiException && error.status == 401) {
+        expire();
+        return;
+      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.t('deleteError'))));
+      await reload();
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.contract['title'] as String)),
@@ -492,6 +582,11 @@ class _PaymentsPageState extends State<_PaymentsPage>
           Card(
             child: ListTile(
               leading: const Icon(Icons.payments_outlined),
+              trailing: IconButton(
+                tooltip: context.t('delete'),
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => _deletePayment(payment),
+              ),
               title: Text(
                 context.money(minorUnits(payment, 'amount'), widget.currency),
               ),
