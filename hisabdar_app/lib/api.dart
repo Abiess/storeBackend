@@ -67,8 +67,9 @@ class ConstructionApi {
             })
             as Json;
     final token = result['token'] as String?;
-    if (token == null || token.isEmpty)
+    if (token == null || token.isEmpty) {
       throw const FormatException('Missing token');
+    }
     _token = token;
     try {
       final session = await _request('GET', '$_base/session') as Json;

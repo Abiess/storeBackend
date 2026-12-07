@@ -151,8 +151,9 @@ extension AppStrings on BuildContext {
     final integer = digits.substring(0, digits.length - 2);
     final grouped = StringBuffer();
     for (var i = 0; i < integer.length; i++) {
-      if (i > 0 && (integer.length - i) % 3 == 0)
+      if (i > 0 && (integer.length - i) % 3 == 0) {
         grouped.write(symbols.GROUP_SEP);
+      }
       grouped.write(integer[i]);
     }
     final amount =

@@ -482,7 +482,7 @@ class _PaymentsPageState extends State<_PaymentsPage>
         }),
         _SectionTitle(
           context.t('payments'),
-          add: (minorUnits(balance, 'remaining')) > 0 ? _payment : null,
+          add: minorUnits(balance, 'remaining') > BigInt.zero ? _payment : null,
         ),
         if (result.payments.isEmpty) _Empty(context.t('emptyPayments')),
         for (final payment in result.payments)

@@ -167,8 +167,9 @@ class _EditorState extends State<_Editor> {
       ],
       validator: (text) {
         final value = field.secret ? (text ?? '') : (text ?? '').trim();
-        if (value.trim().isEmpty && !field.optional)
+        if (value.trim().isEmpty && !field.optional) {
           return context.t('required');
+        }
         final error = field.validate?.call(value);
         return error == null ? null : context.t(error);
       },
