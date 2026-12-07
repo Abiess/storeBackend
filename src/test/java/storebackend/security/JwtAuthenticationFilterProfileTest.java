@@ -3,6 +3,7 @@ package storebackend.security;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
+import storebackend.construction.ConstructionAccountRepository;
 import storebackend.repository.UserRepository;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -11,7 +12,7 @@ import static org.mockito.Mockito.mock;
 
 class JwtAuthenticationFilterProfileTest {
     private final JwtAuthenticationFilter filter = new JwtAuthenticationFilter(
-        mock(JwtUtil.class), mock(UserRepository.class), new ObjectMapper());
+        mock(JwtUtil.class), mock(UserRepository.class), new ObjectMapper(), mock(ConstructionAccountRepository.class));
 
     @Test
     void authenticatesCustomerProfileEndpointsButStillSkipsPublicApis() {

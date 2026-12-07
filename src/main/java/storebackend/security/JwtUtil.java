@@ -41,6 +41,12 @@ public class JwtUtil {
         return createToken(claims, email);
     }
 
+    public static final String CONSTRUCTION_SUBJECT_PREFIX = "hisabdar:";
+
+    public String generateConstructionToken(String username) {
+        return createToken(Map.of(), CONSTRUCTION_SUBJECT_PREFIX + username, 12 * 60 * 60 * 1000L);
+    }
+
     public String generateCustomerAccessToken(String email, Long userId, Set<Role> roles) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", userId);

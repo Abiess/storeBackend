@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'hisabdar_app/**'
+      - 'src/main/java/storebackend/construction/**'
       - '.github/workflows/hisabdar-mobile.yml'
   workflow_dispatch:
 permissions:
@@ -23,13 +24,38 @@ jobs:
         with:
           flutter-version: '3.38.5'
           channel: stable
-      - name: Generate Android platform
-        run: flutter create --platforms=android --org ma.markt --project-name hisabdar .
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
       - run: flutter build apk --debug
+      - run: cp build/app/outputs/flutter-apk/app-debug.apk build/hisabdar-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: hisabdar-debug
-          path: hisabdar_app/build/app/outputs/flutter-apk/app-debug.apk
+          path: hisabdar_app/build/hisabdar-debug.apk
+          if-no-files-found: error
+  ios:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: hisabdar_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.5'
+          channel: stable
+      - run: flutter pub get
+      - run: flutter build ios --simulator --debug
+  shop:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile-flutter-poc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter test

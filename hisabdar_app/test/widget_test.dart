@@ -1,12 +1,122 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hisabdar/api.dart';
+import 'package:hisabdar/editor.dart';
 import 'package:hisabdar/main.dart';
+
+class FakeConstructionApi extends ConstructionApi {
+  String? user;
+  final projects = <Json>[
+    {'id': 1, 'name': 'Haus', 'currency': 'MAD'},
+  ];
+  final payments = <Json>[];
+  Json? newAccount;
+
+  @override
+  Future<bool> login(String username, String password) async {
+    user = username;
+    return username.contains('@');
+  }
+
+  @override
+  Future<List<Json>> list(String path) async {
+    if (path == ConstructionApi.projects) return projects;
+    if (path.endsWith('/contractors')) {
+      return [
+        {'id': 4, 'name': 'Samir', 'trade': 'Elektrik'},
+      ];
+    }
+    if (path.endsWith('/payments')) return payments;
+    final paid = payments.isEmpty ? 0 : 250.50;
+    return [
+      {
+        'id': 2,
+        'contractorId': 4,
+        'title': 'Elektrik',
+        'balance': {'agreed': 1000, 'paid': paid, 'remaining': 1000 - paid},
+      },
+    ];
+  }
+
+  @override
+  Future<void> save(String path, Json body, {bool update = false}) async {
+    if (path.endsWith('/payments')) {
+      expect(body['amount'], '250.50');
+      payments.add({
+        'amount': 250.50,
+        'paidOn': body['paidOn'],
+        'method': body['method'],
+        'note': body['note'],
+      });
+    }
+  }
+
+  @override
+  Future<void> createAccount(Json body) async => newAccount = body;
+}
+
+Future<void> login(
+  WidgetTester tester,
+  FakeConstructionApi api,
+  String username,
+) async {
+  await tester.pumpWidget(
+    HisabDar(api: api, initialLocale: const Locale('de')),
+  );
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextFormField).at(0), username);
+  await tester.enterText(find.byType(TextFormField).at(1), 'TestPassword123');
+  await tester.tap(find.text('Anmelden'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
- testWidgets('Home opens and navigation works', (tester) async {
-  await tester.pumpWidget(const HisabDar());
-  await tester.pumpAndSettle();
-  expect(find.text('HisabDar'), findsOneWidget);
-  await tester.tap(find.text('Zahlungen').last);
-  await tester.pumpAndSettle();
-  expect(find.text('Noch keine Daten geladen'), findsOneWidget);
- });
+  testWidgets('A payment updates the contract balance', (tester) async {
+    final api = FakeConstructionApi();
+    await login(tester, api, 'bauleiter');
+    expect(api.user, 'bauleiter');
+    await tester.tap(find.text('Haus'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Elektrik').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Hinzufügen'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, '250,50');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+
+    expect(api.payments, hasLength(1));
+    expect(find.textContaining('749,50'), findsOneWidget);
+    expect(find.textContaining('250,50'), findsNWidgets(2));
+  });
+
+  testWidgets('Admin can provision an account', (tester) async {
+    final api = FakeConstructionApi();
+    await login(tester, api, 'admin@example.org');
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Benutzer anlegen'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'bauleiter');
+    await tester.enterText(find.byType(TextFormField).at(1), 'TestPassword123');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(api.newAccount?['username'], 'bauleiter');
+    expect(find.text('Benutzer wurde angelegt.'), findsOneWidget);
+  });
+
+  testWidgets('Arabic uses right-to-left layout', (tester) async {
+    await tester.pumpWidget(
+      HisabDar(api: FakeConstructionApi(), initialLocale: const Locale('ar')),
+    );
+    await tester.pumpAndSettle();
+    final button = find.text('تسجيل الدخول');
+    expect(button, findsOneWidget);
+    expect(Directionality.of(tester.element(button)), TextDirection.rtl);
+  });
+
+  test('Normalizes Arabic and European decimal inputs', () {
+    expect(decimalInput('٢٥٠٫٥٠'), '250.50');
+    expect(decimalInput('۲۵۰,۵۰'), '250.50');
+  });
 }

@@ -1,0 +1,582 @@
+import 'package:flutter/material.dart';
+
+import 'api.dart';
+import 'editor.dart';
+import 'strings.dart';
+
+class ProjectsPage extends StatefulWidget {
+  const ProjectsPage({
+    super.key,
+    required this.api,
+    required this.canProvision,
+    required this.expire,
+    required this.signOut,
+    required this.language,
+  });
+
+  final ConstructionApi api;
+  final bool canProvision;
+  final VoidCallback expire;
+  final VoidCallback signOut;
+  final ValueChanged<Locale> language;
+
+  @override
+  State<ProjectsPage> createState() => _ProjectsPageState();
+}
+
+mixin _RemotePage<T extends StatefulWidget, D> on State<T> {
+  late Future<D> data = load();
+  Future<D> fetch();
+  VoidCallback get expire;
+
+  Future<D> load() async {
+    try {
+      return await fetch();
+    } on ApiException catch (error) {
+      if (mounted && error.status == 401) expire();
+      rethrow;
+    }
+  }
+
+  Future<void> reload() async {
+    setState(() => data = load());
+    try {
+      await data;
+    } catch (_) {
+      // The FutureBuilder displays the failure.
+    }
+  }
+
+  Widget content(Widget Function(D) loaded) => FutureBuilder<D>(
+    future: data,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done &&
+          !snapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (snapshot.hasError) {
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  context.t(errorKey(snapshot.error!)),
+                  textAlign: TextAlign.center,
+                ),
+                TextButton(onPressed: reload, child: Text(context.t('retry'))),
+              ],
+            ),
+          ),
+        );
+      }
+      return loaded(snapshot.data as D);
+    },
+  );
+
+  Widget list(List<Widget> children) => RefreshIndicator(
+    onRefresh: reload,
+    child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+      children: children,
+    ),
+  );
+}
+
+class _ProjectsPageState extends State<ProjectsPage>
+    with _RemotePage<ProjectsPage, List<Json>> {
+  @override
+  VoidCallback get expire => widget.expire;
+
+  @override
+  Future<List<Json>> fetch() => widget.api.list(ConstructionApi.projects);
+
+  Future<void> _project([Json? project]) async {
+    final changed = await edit(
+      context,
+      title: 'project',
+      expire: expire,
+      fields: [
+        Field('name', value: project?['name'], max: 200),
+        if (project == null)
+          const Field(
+            'currency',
+            value: 'MAD',
+            options: {'MAD': 'MAD', 'EUR': 'EUR'},
+          ),
+      ],
+      save: (input) => widget.api.save(
+        project == null ? ConstructionApi.projects : _projectPath(project),
+        input,
+        update: project != null,
+      ),
+    );
+    if (changed && mounted) await reload();
+  }
+
+  Future<void> _account() async {
+    final changed = await edit(
+      context,
+      title: 'account',
+      expire: expire,
+      account: true,
+      fields: const [
+        Field('username', max: 40, validate: validateUsername),
+        Field('password', secret: true, max: 72, validate: validatePassword),
+      ],
+      save: widget.api.createAccount,
+    );
+    if (changed && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.t('accountCreated'))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('HisabDar'),
+      actions: [
+        LanguageMenu(widget.language),
+        PopupMenuButton<String>(
+          onSelected: (value) =>
+              value == 'account' ? _account() : widget.signOut(),
+          itemBuilder: (_) => [
+            if (widget.canProvision)
+              PopupMenuItem(
+                value: 'account',
+                child: Text(context.t('account')),
+              ),
+            PopupMenuItem(value: 'logout', child: Text(context.t('logout'))),
+          ],
+        ),
+      ],
+    ),
+    body: content(
+      (projects) => list([
+        _SectionTitle(context.t('projects')),
+        if (projects.isEmpty) _Empty(context.t('emptyProjects')),
+        for (final project in projects)
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.home_work_outlined),
+              title: Text(project['name'] as String),
+              subtitle: Text(project['currency'] as String),
+              trailing: IconButton(
+                tooltip: context.t('edit'),
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => _project(project),
+              ),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => _ProjectPage(widget.api, project, expire),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    ),
+    floatingActionButton: FloatingActionButton.extended(
+      onPressed: _project,
+      icon: const Icon(Icons.add),
+      label: Text(context.t('project')),
+    ),
+  );
+}
+
+const _balanceKeys = ['agreed', 'paid', 'remaining'];
+
+String decimalText(Json data, String key) =>
+    data['${key}Decimal'] as String? ?? (data[key] as num).toStringAsFixed(2);
+
+BigInt minorUnits(Json data, String key) {
+  final parts = decimalText(data, key).split('.');
+  final fraction = parts.length == 1 ? '' : parts[1];
+  return BigInt.parse(parts.first + fraction.padRight(2, '0'));
+}
+
+String _projectPath(Json project) =>
+    '${ConstructionApi.projects}/${project['id']}';
+
+class _ProjectPage extends StatefulWidget {
+  const _ProjectPage(this.api, this.project, this.expire);
+  final ConstructionApi api;
+  final Json project;
+  final VoidCallback expire;
+
+  @override
+  State<_ProjectPage> createState() => _ProjectPageState();
+}
+
+typedef _ProjectData = ({List<Json> contractors, List<Json> contracts});
+
+class _ProjectPageState extends State<_ProjectPage>
+    with _RemotePage<_ProjectPage, _ProjectData> {
+  int _tab = 0;
+
+  String get _path => _projectPath(widget.project);
+  String get _currency => widget.project['currency'] as String;
+  @override
+  VoidCallback get expire => widget.expire;
+
+  @override
+  Future<_ProjectData> fetch() async {
+    final result = await Future.wait([
+      widget.api.list('$_path/contractors'),
+      widget.api.list('$_path/contracts'),
+    ]);
+    return (contractors: result[0], contracts: result[1]);
+  }
+
+  Future<void> _contractor([Json? item]) async {
+    final changed = await edit(
+      context,
+      title: 'contractor',
+      expire: expire,
+      fields: [
+        Field('name', value: item?['name'], max: 200),
+        Field('trade', value: item?['trade'], max: 100, optional: true),
+        Field(
+          'phone',
+          value: item?['phone'],
+          max: 40,
+          optional: true,
+          keyboard: TextInputType.phone,
+        ),
+      ],
+      save: (input) => widget.api.save(
+        item == null
+            ? '$_path/contractors'
+            : '$_path/contractors/${item['id']}',
+        input,
+        update: item != null,
+      ),
+    );
+    if (changed && mounted) await reload();
+  }
+
+  Future<void> _contract(List<Json> contractors, [Json? item]) async {
+    if (contractors.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.t('needContractor'))));
+      return;
+    }
+    final changed = await edit(
+      context,
+      title: 'contract',
+      expire: expire,
+      fields: [
+        Field('title', value: item?['title'], max: 200),
+        Field(
+          'contractorId',
+          label: 'contractor',
+          value:
+              item?['contractorId'] ??
+              (contractors.length == 1 ? contractors.first['id'] : null),
+          options: {
+            for (final person in contractors)
+              person['id'] as Object: person['name'] as String,
+          },
+        ),
+        amountField(
+          'agreedAmount',
+          label: 'agreed',
+          value: item == null
+              ? null
+              : decimalText(item['balance'] as Json, 'agreed'),
+        ),
+      ],
+      save: (input) {
+        input['agreedAmount'] = decimalInput(input['agreedAmount'] as String);
+        return widget.api.save(
+          item == null ? '$_path/contracts' : '$_path/contracts/${item['id']}',
+          input,
+          update: item != null,
+        );
+      },
+    );
+    if (changed && mounted) await reload();
+  }
+
+  Widget _contractTile(Json item, List<Json> contractors) {
+    final person = contractors
+        .where((person) => person['id'] == item['contractorId'])
+        .firstOrNull;
+    final balance = item['balance'] as Json;
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.description_outlined),
+        title: Text(item['title'] as String),
+        subtitle: Text(
+          [
+            if (person != null) person['name'] as String,
+            '${context.t('remaining')}: ${context.money(minorUnits(balance, 'remaining'), _currency)}',
+          ].join('\n'),
+        ),
+        trailing: IconButton(
+          tooltip: context.t('edit'),
+          icon: const Icon(Icons.edit_outlined),
+          onPressed: () => _contract(contractors, item),
+        ),
+        onTap: () async {
+          await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) =>
+                  _PaymentsPage(widget.api, _path, item, _currency, expire),
+            ),
+          );
+          if (mounted) await reload();
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.project['name'] as String)),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: _tab,
+      onDestinationSelected: (index) => setState(() => _tab = index),
+      destinations: [
+        NavigationDestination(
+          icon: const Icon(Icons.description_outlined),
+          label: context.t('contracts'),
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.groups_outlined),
+          label: context.t('contractors'),
+        ),
+      ],
+    ),
+    body: content((result) {
+      final contractors = result.contractors;
+      final contracts = result.contracts;
+      if (_tab == 1) {
+        return list([
+          _SectionTitle(context.t('contractors'), add: _contractor),
+          if (contractors.isEmpty) _Empty(context.t('emptyContractors')),
+          for (final person in contractors)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.person_outline),
+                title: Text(person['name'] as String),
+                subtitle: Text(
+                  [
+                    person['trade'],
+                    person['phone'],
+                  ].whereType<String>().where((s) => s.isNotEmpty).join('\n'),
+                ),
+                trailing: IconButton(
+                  tooltip: context.t('edit'),
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => _contractor(person),
+                ),
+              ),
+            ),
+        ]);
+      }
+      return list([
+        if (contracts.isNotEmpty)
+          _BalanceCard(_currency, {
+            for (final key in _balanceKeys)
+              key: contracts.fold<BigInt>(
+                BigInt.zero,
+                (total, contract) =>
+                    total + minorUnits(contract['balance'] as Json, key),
+              ),
+          }),
+        _SectionTitle(
+          context.t('contracts'),
+          add: () => _contract(contractors),
+        ),
+        if (contracts.isEmpty) _Empty(context.t('emptyContracts')),
+        for (final contract in contracts) _contractTile(contract, contractors),
+      ]);
+    }),
+  );
+}
+
+typedef _PaymentData = ({Json contract, List<Json> payments});
+
+class _PaymentsPage extends StatefulWidget {
+  const _PaymentsPage(
+    this.api,
+    this.projectPath,
+    this.contract,
+    this.currency,
+    this.expire,
+  );
+
+  final ConstructionApi api;
+  final String projectPath;
+  final Json contract;
+  final String currency;
+  final VoidCallback expire;
+
+  @override
+  State<_PaymentsPage> createState() => _PaymentsPageState();
+}
+
+class _PaymentsPageState extends State<_PaymentsPage>
+    with _RemotePage<_PaymentsPage, _PaymentData> {
+  String get _path =>
+      '${widget.projectPath}/contracts/${widget.contract['id']}/payments';
+
+  @override
+  VoidCallback get expire => widget.expire;
+
+  @override
+  Future<_PaymentData> fetch() async {
+    final results = await Future.wait([
+      widget.api.list('${widget.projectPath}/contracts'),
+      widget.api.list(_path),
+    ]);
+    return (
+      contract: results[0].firstWhere(
+        (item) => item['id'] == widget.contract['id'],
+      ),
+      payments: results[1],
+    );
+  }
+
+  Future<void> _payment() async {
+    final changed = await edit(
+      context,
+      title: 'payment',
+      expire: expire,
+      fields: [
+        amountField('amount', positive: true),
+        Field('paidOn', value: DateTime.now(), date: true),
+        Field(
+          'method',
+          value: 'CASH',
+          options: {
+            for (final method in ['CASH', 'TRANSFER', 'OTHER'])
+              method: context.t(method),
+          },
+        ),
+        const Field('note', max: 500, optional: true),
+      ],
+      save: (input) {
+        input['amount'] = decimalInput(input['amount'] as String);
+        final date = input['paidOn'] as DateTime;
+        input['paidOn'] = date.toIso8601String().split('T').first;
+        return widget.api.save(_path, input);
+      },
+    );
+    if (changed && mounted) await reload();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.contract['title'] as String)),
+    body: content((result) {
+      final balance = result.contract['balance'] as Json;
+      return list([
+        _BalanceCard(widget.currency, {
+          for (final key in _balanceKeys) key: minorUnits(balance, key),
+        }),
+        _SectionTitle(
+          context.t('payments'),
+          add: (minorUnits(balance, 'remaining')) > 0 ? _payment : null,
+        ),
+        if (result.payments.isEmpty) _Empty(context.t('emptyPayments')),
+        for (final payment in result.payments)
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.payments_outlined),
+              title: Text(
+                context.money(minorUnits(payment, 'amount'), widget.currency),
+              ),
+              subtitle: Text(
+                [
+                  MaterialLocalizations.of(context).formatMediumDate(
+                    DateTime.parse(payment['paidOn'] as String),
+                  ),
+                  context.t(payment['method'] as String),
+                  if (payment['note'] case final String note
+                      when note.isNotEmpty)
+                    note,
+                ].join(' · '),
+              ),
+            ),
+          ),
+      ]);
+    }),
+  );
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {this.add});
+  final String title;
+  final VoidCallback? add;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+        ),
+        if (add != null)
+          IconButton.filledTonal(
+            tooltip: context.t('add'),
+            onPressed: add,
+            icon: const Icon(Icons.add),
+          ),
+      ],
+    ),
+  );
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty(this.message);
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 24),
+    child: Text(message, textAlign: TextAlign.center),
+  );
+}
+
+class _BalanceCard extends StatelessWidget {
+  const _BalanceCard(this.currency, this.balance);
+  final String currency;
+  final Map<String, BigInt> balance;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    color: Theme.of(context).colorScheme.primaryContainer,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          for (final key in _balanceKeys)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Expanded(child: Text(context.t(key))),
+                  Flexible(
+                    child: Text(
+                      context.money(balance[key]!, currency),
+                      style: key == 'remaining'
+                          ? Theme.of(context).textTheme.titleMedium
+                          : null,
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}

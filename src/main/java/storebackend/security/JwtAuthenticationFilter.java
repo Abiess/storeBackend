@@ -14,12 +14,14 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import storebackend.construction.ConstructionAccountRepository;
 import storebackend.entity.User;
 import storebackend.repository.UserRepository;
 
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Component
@@ -31,10 +33,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
 
-    public JwtAuthenticationFilter(JwtUtil jwtUtil, UserRepository userRepository, ObjectMapper objectMapper) {
+    private final ConstructionAccountRepository constructionAccounts;
+
+    public JwtAuthenticationFilter(JwtUtil jwtUtil, UserRepository userRepository, ObjectMapper objectMapper,
+                                   ConstructionAccountRepository constructionAccounts) {
         this.jwtUtil = jwtUtil;
         this.userRepository = userRepository;
         this.objectMapper = objectMapper;
+        this.constructionAccounts = constructionAccounts;
     }
 
     /**
@@ -77,7 +83,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String email = jwtUtil.extractEmail(token);
                 logger.debug("Extracted email from token: {}", email);
 
-                if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                if (email != null && email.startsWith(JwtUtil.CONSTRUCTION_SUBJECT_PREFIX)) {
+                    if (requestURI.equals("/api/construction/session")
+                            || requestURI.equals("/api/construction/projects")
+                            || requestURI.startsWith("/api/construction/projects/")) {
+                        constructionAccounts.findByUsername(email.substring(JwtUtil.CONSTRUCTION_SUBJECT_PREFIX.length()))
+                                .ifPresent(account -> {
+                                    var authentication = new UsernamePasswordAuthenticationToken(account.getOwner(), null,
+                                            List.of(new SimpleGrantedAuthority("ROLE_HISABDAR")));
+                                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                                });
+                    }
+                } else if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                     User user = userRepository.findByEmail(email).orElse(null);
 
                     if (user == null) {
