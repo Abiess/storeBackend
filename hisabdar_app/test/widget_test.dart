@@ -147,6 +147,8 @@ void main() {
     expect(find.text('Foto aufnehmen'), findsOneWidget);
     expect(find.text('Datei auswählen'), findsOneWidget);
 
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await showReceipts(false);
     expect(find.text('Beleg hinzufügen'), findsNothing);
     expect(find.text('Foto aufnehmen'), findsNothing);
