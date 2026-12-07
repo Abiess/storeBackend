@@ -94,9 +94,9 @@ const _messages = <String, (String, String, String)>{
     'حذف الدفعة؟',
   ),
   'deleteContractMessage': (
-    'Der Vertrag wird endgültig gelöscht. Erfasste Teilzahlungen müssen vorher gelöscht werden.',
-    'Le contrat sera supprimé définitivement. Supprimez d’abord les acomptes enregistrés.',
-    'سيُحذف العقد نهائيًا. احذف الدفعات المسجلة أولًا.',
+    'Der Vertrag wird endgültig gelöscht. Teilzahlungen und Belege müssen vorher gelöscht werden.',
+    'Le contrat sera supprimé définitivement. Supprimez d’abord les acomptes et les pièces jointes.',
+    'سيُحذف العقد نهائيًا. احذف الدفعات والمرفقات أولًا.',
   ),
   'deletePaymentMessage': (
     'Die Teilzahlung wird endgültig gelöscht. Der offene Betrag wird neu berechnet.',
@@ -104,9 +104,14 @@ const _messages = <String, (String, String, String)>{
     'ستُحذف الدفعة نهائيًا ويُعاد حساب المبلغ المتبقي.',
   ),
   'deleteBlocked': (
-    'Bitte zuerst die Teilzahlungen dieses Vertrags löschen.',
-    'Supprimez d’abord les acomptes de ce contrat.',
-    'احذف دفعات هذا العقد أولًا.',
+    'Bitte zuerst die Teilzahlungen und Belege dieses Vertrags löschen.',
+    'Supprimez d’abord les acomptes et les pièces jointes de ce contrat.',
+    'احذف دفعات هذا العقد ومرفقاته أولًا.',
+  ),
+  'deletePaymentBlocked': (
+    'Bitte zuerst die Belege dieser Zahlung löschen.',
+    'Supprimez d’abord les justificatifs de ce paiement.',
+    'احذف مرفقات هذه الدفعة أولًا.',
   ),
   'deleteError': (
     'Löschen fehlgeschlagen. Bitte aktualisieren und erneut prüfen.',

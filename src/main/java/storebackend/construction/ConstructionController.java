@@ -34,6 +34,7 @@ public class ConstructionController {
  public record ProjectInput(@NotBlank @Size(max=200) String name,@NotNull @Pattern(regexp="MAD|EUR") String currency) {}
  private final ConstructionAccountRepository accounts;
  private final ConstructionAttachmentRepository attachments;
+ private final ConstructionAttachmentStorage attachmentStorage;
 
  private static final String ATTACHMENTS = "/{id}/contracts/{contractId}/attachments";
  private static final int MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
@@ -75,7 +76,8 @@ public class ConstructionController {
   attachment.setPayment(payment);
   attachment.setName(filename);
   attachment.setMediaType(attachmentMediaType(bytes));
-  attachment.setContent(bytes);
+  attachment.setContent(new byte[0]);
+  attachment.setObjectKey(attachmentStorage.upload(bytes, attachment.getMediaType()));
   attachments.save(attachment);
  }
 
@@ -91,7 +93,7 @@ public class ConstructionController {
       .header("X-Content-Type-Options", "nosniff")
       .headers(headers -> headers.setContentDisposition(
           ContentDisposition.attachment().filename(file.getName(), StandardCharsets.UTF_8).build()))
-      .body(file.getContent());
+      .body(attachmentStorage.read(file));
  }
 
  @DeleteMapping(ATTACHMENTS + "/{attachmentId}")
@@ -100,8 +102,10 @@ public class ConstructionController {
      @PathVariable Long contractId, @RequestParam(required = false) Long paymentId, @PathVariable Long attachmentId) {
   project(principal, id, true);
   attachmentContract(id, contractId, paymentId);
-  attachments.delete(attachments.findByIdAndContract_IdAndPayment_Id(attachmentId, contractId, paymentId)
-      .orElseThrow(this::missing));
+  var file = attachments.findByIdAndContract_IdAndPayment_Id(attachmentId, contractId, paymentId)
+      .orElseThrow(this::missing);
+  attachments.delete(file);
+  attachmentStorage.deleteAfterCommit(file.getObjectKey());
  }
 
  private void attachmentContract(Long id, Long contractId, Long paymentId) {
@@ -225,6 +229,8 @@ public class ConstructionController {
   var contract=contracts.findByIdAndProject_Id(contractId,id).orElseThrow(this::missing);
   if(!payments.findByContract_IdOrderByPaidOnDescIdDesc(contractId).isEmpty())
    throw new ResponseStatusException(HttpStatus.CONFLICT,"Delete payments before deleting the contract");
+  if(attachments.existsByContract_Id(contractId))
+   throw new ResponseStatusException(HttpStatus.CONFLICT,"Delete attachments before deleting the contract");
   contracts.delete(contract);
  }
  @GetMapping("/{id}/contracts/{contractId}/payments")
@@ -236,6 +242,8 @@ public class ConstructionController {
   project(principal,id,true);
   contracts.findByIdAndProject_Id(contractId,id).orElseThrow(this::missing);
   var payment=payments.findByIdAndContract_Id(paymentId,contractId).orElseThrow(this::missing);
+  if(attachments.existsByPayment_Id(paymentId))
+   throw new ResponseStatusException(HttpStatus.CONFLICT,"Delete attachments before deleting the payment");
   payments.delete(payment);
  }
  @PostMapping("/{id}/contracts/{contractId}/payments") @ResponseStatus(HttpStatus.CREATED)

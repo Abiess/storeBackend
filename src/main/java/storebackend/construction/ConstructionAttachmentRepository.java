@@ -16,4 +16,8 @@ public interface ConstructionAttachmentRepository extends JpaRepository<Construc
 
  Optional<ConstructionAttachment> findByIdAndContract_IdAndPayment_Id(
      Long id, Long contractId, Long paymentId);
+
+ boolean existsByContract_Id(Long contractId);
+
+ boolean existsByPayment_Id(Long paymentId);
 }
