@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 
 import 'api.dart';
 import 'attachments.dart';
 import 'editor.dart';
+import 'project_report.dart';
 import 'strings.dart';
 
 Future<bool> confirmDeletion(
@@ -248,6 +250,7 @@ class _ProjectPageState extends State<_ProjectPage>
   bool get _canEdit => widget.project['access'] != 'VIEW';
 
   int _tab = 0;
+  bool _exporting = false;
 
   String get _path => _projectPath(widget.project);
   String get _currency => widget.project['currency'] as String;
@@ -261,6 +264,84 @@ class _ProjectPageState extends State<_ProjectPage>
       widget.api.list('$_path/contracts'),
     ]);
     return (contractors: result[0], contracts: result[1]);
+  }
+
+  Future<void> _exportPdf() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      final current = await fetch();
+      if (!mounted) return;
+      final language = Localizations.localeOf(context).languageCode;
+      final labels = {
+        for (final key in [
+          'projectReport',
+          'reportDate',
+          'contracts',
+          'emptyContracts',
+          ..._balanceKeys,
+        ])
+          key: context.t(key),
+      };
+      final totals = {
+        for (final key in _balanceKeys)
+          key: context.money(
+            current.contracts.fold<BigInt>(
+              BigInt.zero,
+              (sum, contract) =>
+                  sum + minorUnits(contract['balance'] as Json, key),
+            ),
+            _currency,
+          ),
+      };
+      final contractors = {
+        for (final person in current.contractors)
+          person['id']: person['name'] as String,
+      };
+      final entries = [
+        for (final contract in current.contracts)
+          ReportContract(
+            title: contract['title'] as String,
+            contractor: contractors[contract['contractorId']] ?? '',
+            agreed: context.money(
+              minorUnits(contract['balance'] as Json, 'agreed'),
+              _currency,
+            ),
+            paid: context.money(
+              minorUnits(contract['balance'] as Json, 'paid'),
+              _currency,
+            ),
+            remaining: context.money(
+              minorUnits(contract['balance'] as Json, 'remaining'),
+              _currency,
+            ),
+          ),
+      ];
+      final bytes = await buildProjectReport(
+        projectName: widget.project['name'] as String,
+        locale: language,
+        generatedAt: DateTime.now(),
+        labels: labels,
+        totals: totals,
+        contracts: entries,
+      );
+      if (!mounted) return;
+      await Printing.sharePdf(
+        bytes: bytes,
+        filename: 'HisabDar-Projekt-${widget.project['id']}.pdf',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      if (error is ApiException && error.status == 401) {
+        expire();
+        return;
+      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.t('reportExportError'))));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
   }
 
   Future<void> _contractor([Json? item]) async {
@@ -450,6 +531,17 @@ class _ProjectPageState extends State<_ProjectPage>
     appBar: AppBar(
       title: Text(widget.project['name'] as String),
       actions: [
+        IconButton(
+          tooltip: context.t('shareProjectPdf'),
+          icon: _exporting
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.picture_as_pdf_outlined),
+          onPressed: _exporting ? null : _exportPdf,
+        ),
         if (widget.project['access'] == 'OWNER')
           IconButton(
             tooltip: context.t('shareProject'),
@@ -644,13 +736,17 @@ class _PaymentsPageState extends State<_PaymentsPage>
         expire();
         return;
       }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.t(
-        error is ApiException && error.status == 409
-            ? 'deletePaymentBlocked'
-            : 'deleteError',
-      ))));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.t(
+              error is ApiException && error.status == 409
+                  ? 'deletePaymentBlocked'
+                  : 'deleteError',
+            ),
+          ),
+        ),
+      );
       await reload();
     }
   }

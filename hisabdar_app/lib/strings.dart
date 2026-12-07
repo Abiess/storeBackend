@@ -11,6 +11,22 @@ const _messages = <String, (String, String, String)>{
     'لا توجد مشاريع بعد',
   ),
   'project': ('Bauprojekt', 'Projet', 'مشروع'),
+  'shareProjectPdf': (
+    'Projekt als PDF teilen',
+    'Partager le projet en PDF',
+    'مشاركة المشروع بصيغة PDF',
+  ),
+  'projectReport': (
+    'Projektübersicht',
+    'Récapitulatif du projet',
+    'ملخص المشروع',
+  ),
+  'reportDate': ('Stand', 'État au', 'بتاريخ'),
+  'reportExportError': (
+    'PDF konnte nicht erstellt werden. Bitte erneut versuchen.',
+    'Impossible de créer le PDF. Réessayez.',
+    'تعذر إنشاء ملف PDF. حاول مرة أخرى.',
+  ),
   'contractors': ('Handwerker', 'Artisans', 'الحرفيون'),
   'contractor': ('Handwerker', 'Artisan', 'حرفي'),
   'emptyContractors': (
