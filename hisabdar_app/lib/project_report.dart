@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -27,6 +28,7 @@ Future<Uint8List> buildProjectReport({
   required Map<String, String> totals,
   required List<ReportContract> contracts,
 }) async {
+  await initializeDateFormatting(locale);
   final latin = pw.Font.ttf(
     await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'),
   );
