@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hisabdar/api.dart';
+import 'package:hisabdar/attachments.dart';
 import 'package:hisabdar/editor.dart';
 import 'package:hisabdar/main.dart';
 
@@ -122,6 +123,35 @@ void main() {
     expect(find.text('Zahlung hinzufügen'), findsNothing);
   });
 
+  testWidgets('Receipt actions offer camera and file only to editors', (
+    tester,
+  ) async {
+    Future<void> showReceipts(bool canEdit) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AttachmentsPage(
+            api: _EmptyAttachmentApi(),
+            path: '/api/construction/contracts/2/attachments',
+            paymentId: null,
+            canEdit: canEdit,
+            expire: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await showReceipts(true);
+    await tester.tap(find.text('Beleg hinzufügen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Foto aufnehmen'), findsOneWidget);
+    expect(find.text('Datei auswählen'), findsOneWidget);
+
+    await showReceipts(false);
+    expect(find.text('Beleg hinzufügen'), findsNothing);
+    expect(find.text('Foto aufnehmen'), findsNothing);
+  });
+
   testWidgets('Admin can provision an account', (tester) async {
     final api = FakeConstructionApi();
     await login(tester, api, 'admin@example.org');
@@ -151,4 +181,9 @@ void main() {
     expect(decimalInput('٢٥٠٫٥٠'), '250.50');
     expect(decimalInput('۲۵۰,۵۰'), '250.50');
   });
+}
+
+class _EmptyAttachmentApi extends ConstructionApi {
+  @override
+  Future<List<Json>> list(String path) async => [];
 }
