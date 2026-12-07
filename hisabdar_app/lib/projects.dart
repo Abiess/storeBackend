@@ -39,9 +39,12 @@ mixin _RemotePage<T extends StatefulWidget, D> on State<T> {
   }
 
   Future<void> reload() async {
-    setState(() => data = load());
+    final refreshed = load();
+    setState(() {
+      data = refreshed;
+    });
     try {
-      await data;
+      await refreshed;
     } catch (_) {
       // The FutureBuilder displays the failure.
     }
