@@ -39,6 +39,37 @@ const _messages = <String, (String, String, String)>{
   ),
   'add': ('Hinzufügen', 'Ajouter', 'إضافة'),
   'edit': ('Bearbeiten', 'Modifier', 'تعديل'),
+  'delete': ('Löschen', 'Supprimer', 'حذف'),
+  'deleteContractTitle': (
+    'Vertrag löschen?',
+    'Supprimer le contrat ?',
+    'حذف العقد؟',
+  ),
+  'deletePaymentTitle': (
+    'Teilzahlung löschen?',
+    'Supprimer l’acompte ?',
+    'حذف الدفعة؟',
+  ),
+  'deleteContractMessage': (
+    'Der Vertrag wird endgültig gelöscht. Erfasste Teilzahlungen müssen vorher gelöscht werden.',
+    'Le contrat sera supprimé définitivement. Supprimez d’abord les acomptes enregistrés.',
+    'سيُحذف العقد نهائيًا. احذف الدفعات المسجلة أولًا.',
+  ),
+  'deletePaymentMessage': (
+    'Die Teilzahlung wird endgültig gelöscht. Der offene Betrag wird neu berechnet.',
+    'L’acompte sera supprimé définitivement. Le solde restant sera recalculé.',
+    'ستُحذف الدفعة نهائيًا ويُعاد حساب المبلغ المتبقي.',
+  ),
+  'deleteBlocked': (
+    'Bitte zuerst die Teilzahlungen dieses Vertrags löschen.',
+    'Supprimez d’abord les acomptes de ce contrat.',
+    'احذف دفعات هذا العقد أولًا.',
+  ),
+  'deleteError': (
+    'Löschen fehlgeschlagen. Bitte aktualisieren und erneut prüfen.',
+    'La suppression a échoué. Actualisez et vérifiez.',
+    'تعذر الحذف. حدّث القائمة وتحقق مجددًا.',
+  ),
   'save': ('Speichern', 'Enregistrer', 'حفظ'),
   'cancel': ('Abbrechen', 'Annuler', 'إلغاء'),
   'retry': ('Erneut versuchen', 'Réessayer', 'إعادة المحاولة'),

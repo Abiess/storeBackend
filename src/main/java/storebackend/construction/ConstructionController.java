@@ -86,9 +86,24 @@ public class ConstructionController {
   c.setContractor(contractors.findByIdAndProject_Id(input.contractorId(),id).orElseThrow(this::missing));
   c.setTitle(input.title().trim());c.setAgreedAmount(input.agreedAmount());return view(c);
  }
+ @DeleteMapping("/{id}/contracts/{contractId}") @ResponseStatus(HttpStatus.NO_CONTENT)
+ public void deleteContract(@AuthenticationPrincipal User principal,@PathVariable Long id,@PathVariable Long contractId){
+  project(principal,id);
+  var contract=contracts.findByIdAndProject_Id(contractId,id).orElseThrow(this::missing);
+  if(!payments.findByContract_IdOrderByPaidOnDescIdDesc(contractId).isEmpty())
+   throw new ResponseStatusException(HttpStatus.CONFLICT,"Delete payments before deleting the contract");
+  contracts.delete(contract);
+ }
  @GetMapping("/{id}/contracts/{contractId}/payments")
  public List<PaymentView> payments(@AuthenticationPrincipal User principal,@PathVariable Long id,@PathVariable Long contractId){
   project(principal,id);contracts.findByIdAndProject_Id(contractId,id).orElseThrow(this::missing);return payments.findByContract_IdOrderByPaidOnDescIdDesc(contractId).stream().map(this::view).toList();
+ }
+ @DeleteMapping("/{id}/contracts/{contractId}/payments/{paymentId}") @ResponseStatus(HttpStatus.NO_CONTENT)
+ public void deletePayment(@AuthenticationPrincipal User principal,@PathVariable Long id,@PathVariable Long contractId,@PathVariable Long paymentId){
+  project(principal,id);
+  contracts.findByIdAndProject_Id(contractId,id).orElseThrow(this::missing);
+  var payment=payments.findByIdAndContract_Id(paymentId,contractId).orElseThrow(this::missing);
+  payments.delete(payment);
  }
  @PostMapping("/{id}/contracts/{contractId}/payments") @ResponseStatus(HttpStatus.CREATED)
  public PaymentView payment(@AuthenticationPrincipal User principal,@PathVariable Long id,@PathVariable Long contractId,@Valid @RequestBody PaymentInput input){
