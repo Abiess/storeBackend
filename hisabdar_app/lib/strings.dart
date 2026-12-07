@@ -31,7 +31,7 @@ const _messages = <String, (String, String, String)>{
     'أضف حرفيًا أولًا.',
   ),
   'payments': ('Teilzahlungen', 'Acomptes', 'الدفعات'),
-  'payment': ('Teilzahlung', 'Acompte', 'دفعة'),
+  'addPayment': ('Zahlung hinzufügen', 'Ajouter un paiement', 'إضافة دفعة'),
   'emptyPayments': (
     'Noch keine Zahlungen',
     'Aucun paiement',
