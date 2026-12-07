@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'attachments.dart';
 import 'editor.dart';
 import 'strings.dart';
 
@@ -609,6 +610,22 @@ class _PaymentsPageState extends State<_PaymentsPage>
     if (changed && mounted) await reload();
   }
 
+  void _attachments([Json? payment]) {
+    final contractPath =
+        '${widget.projectPath}/contracts/${widget.contract['id']}';
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AttachmentsPage(
+          api: widget.api,
+          path: '$contractPath/attachments',
+          paymentId: payment?['id'] as int?,
+          canEdit: widget.canEdit,
+          expire: expire,
+        ),
+      ),
+    );
+  }
+
   Future<void> _deletePayment(Json payment) async {
     if (!await confirmDeletion(
           context,
@@ -643,6 +660,13 @@ class _PaymentsPageState extends State<_PaymentsPage>
         _BalanceCard(widget.currency, {
           for (final key in _balanceKeys) key: minorUnits(balance, key),
         }),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.attach_file),
+            title: Text(context.t('contractAttachments')),
+            onTap: _attachments,
+          ),
+        ),
         _SectionTitle(
           context.t('payments'),
           add: widget.canEdit && minorUnits(balance, 'remaining') > BigInt.zero
@@ -654,13 +678,24 @@ class _PaymentsPageState extends State<_PaymentsPage>
           Card(
             child: ListTile(
               leading: const Icon(Icons.payments_outlined),
-              trailing: !widget.canEdit
-                  ? null
-                  : IconButton(
-                      tooltip: context.t('delete'),
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () => _deletePayment(payment),
-                    ),
+              onTap: () => _attachments(payment),
+              trailing: widget.canEdit
+                  ? PopupMenuButton<String>(
+                      onSelected: (action) => action == 'files'
+                          ? _attachments(payment)
+                          : _deletePayment(payment),
+                      itemBuilder: (menuContext) => [
+                        PopupMenuItem(
+                          value: 'files',
+                          child: Text(menuContext.t('attachments')),
+                        ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text(menuContext.t('delete')),
+                        ),
+                      ],
+                    )
+                  : const Icon(Icons.attach_file),
               title: Text(
                 context.money(minorUnits(payment, 'amount'), widget.currency),
               ),

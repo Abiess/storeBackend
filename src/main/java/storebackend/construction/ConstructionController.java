@@ -4,13 +4,20 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.RequiredArgsConstructor;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import storebackend.entity.User;
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -26,6 +33,96 @@ public class ConstructionController {
 
  public record ProjectInput(@NotBlank @Size(max=200) String name,@NotNull @Pattern(regexp="MAD|EUR") String currency) {}
  private final ConstructionAccountRepository accounts;
+ private final ConstructionAttachmentRepository attachments;
+
+ private static final String ATTACHMENTS = "/{id}/contracts/{contractId}/attachments";
+ private static final int MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+
+ public record AttachmentView(Long id, String name, String mediaType) {}
+
+ @GetMapping(ATTACHMENTS)
+ public List<AttachmentView> attachments(@AuthenticationPrincipal User principal, @PathVariable Long id,
+     @PathVariable Long contractId, @RequestParam(required = false) Long paymentId) {
+  project(principal, id, false);
+  attachmentContract(id, contractId, paymentId);
+  return attachments.findByContract_IdAndPayment_IdOrderByIdDesc(contractId, paymentId).stream()
+      .map(file -> new AttachmentView(file.getId(), file.getName(), file.getMediaType())).toList();
+ }
+
+ @PostMapping(path = ATTACHMENTS, consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+ @ResponseStatus(HttpStatus.CREATED)
+ public void attach(@AuthenticationPrincipal User principal, @PathVariable Long id,
+     @PathVariable Long contractId, @RequestParam(required = false) Long paymentId,
+     @RequestParam String name, HttpServletRequest request) throws IOException {
+  project(principal, id, true);
+  var contract = contracts.findByIdAndProject_Id(contractId, id).orElseThrow(this::missing);
+  var payment = paymentId == null ? null : payments.findByIdAndContract_Id(paymentId, contractId)
+      .orElseThrow(this::missing);
+  String filename = name.strip();
+  if (filename.isEmpty() || filename.length() > 200 ||
+      filename.chars().anyMatch(c -> Character.isISOControl(c) || c == '/' || c == 92)) {
+   throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid attachment name");
+  }
+  if (request.getContentLengthLong() > MAX_ATTACHMENT_BYTES) {
+   throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE);
+  }
+  byte[] bytes = request.getInputStream().readNBytes(MAX_ATTACHMENT_BYTES + 1);
+  if (bytes.length > MAX_ATTACHMENT_BYTES) {
+   throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE);
+  }
+  var attachment = new ConstructionAttachment();
+  attachment.setContract(contract);
+  attachment.setPayment(payment);
+  attachment.setName(filename);
+  attachment.setMediaType(attachmentMediaType(bytes));
+  attachment.setContent(bytes);
+  attachments.save(attachment);
+ }
+
+ @GetMapping(ATTACHMENTS + "/{attachmentId}")
+ public ResponseEntity<byte[]> downloadAttachment(@AuthenticationPrincipal User principal, @PathVariable Long id,
+     @PathVariable Long contractId, @RequestParam(required = false) Long paymentId, @PathVariable Long attachmentId) {
+  project(principal, id, false);
+  attachmentContract(id, contractId, paymentId);
+  var file = attachments.findByIdAndContract_IdAndPayment_Id(attachmentId, contractId, paymentId)
+      .orElseThrow(this::missing);
+  return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+      .contentType(MediaType.parseMediaType(file.getMediaType()))
+      .header("X-Content-Type-Options", "nosniff")
+      .headers(headers -> headers.setContentDisposition(
+          ContentDisposition.attachment().filename(file.getName(), StandardCharsets.UTF_8).build()))
+      .body(file.getContent());
+ }
+
+ @DeleteMapping(ATTACHMENTS + "/{attachmentId}")
+ @ResponseStatus(HttpStatus.NO_CONTENT)
+ public void deleteAttachment(@AuthenticationPrincipal User principal, @PathVariable Long id,
+     @PathVariable Long contractId, @RequestParam(required = false) Long paymentId, @PathVariable Long attachmentId) {
+  project(principal, id, true);
+  attachmentContract(id, contractId, paymentId);
+  attachments.delete(attachments.findByIdAndContract_IdAndPayment_Id(attachmentId, contractId, paymentId)
+      .orElseThrow(this::missing));
+ }
+
+ private void attachmentContract(Long id, Long contractId, Long paymentId) {
+  contracts.findByIdAndProject_Id(contractId, id).orElseThrow(this::missing);
+  if (paymentId != null) payments.findByIdAndContract_Id(paymentId, contractId).orElseThrow(this::missing);
+ }
+
+ private static String attachmentMediaType(byte[] content) {
+  if (startsWith(content, '%', 'P', 'D', 'F', '-')) return MediaType.APPLICATION_PDF_VALUE;
+  if (startsWith(content, 0xff, 0xd8, 0xff)) return MediaType.IMAGE_JPEG_VALUE;
+  if (startsWith(content, 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a)) return MediaType.IMAGE_PNG_VALUE;
+  throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Use PDF, JPEG or PNG");
+ }
+
+ private static boolean startsWith(byte[] content, int... signature) {
+  if (content.length < signature.length) return false;
+  for (int i = 0; i < signature.length; i++) {
+   if (Byte.toUnsignedInt(content[i]) != signature[i]) return false;
+  }
+  return true;
+ }
 
  public enum ShareAccess { VIEW, EDIT, REMOVE }
  public record ShareInput(@NotBlank @Size(max=40) String username, @NotNull ShareAccess access) {}

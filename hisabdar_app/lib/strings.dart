@@ -30,6 +30,43 @@ const _messages = <String, (String, String, String)>{
     'Ajoutez d’abord un artisan.',
     'أضف حرفيًا أولًا.',
   ),
+  'attachments': ('Belege', 'Pièces jointes', 'المرفقات'),
+  'contractAttachments': (
+    'Vertragsbelege',
+    'Pièces du contrat',
+    'مرفقات العقد',
+  ),
+  'paymentAttachments': (
+    'Zahlungsbelege',
+    'Justificatifs de paiement',
+    'إيصالات الدفع',
+  ),
+  'addAttachment': ('Datei hinzufügen', 'Ajouter un fichier', 'إضافة ملف'),
+  'noAttachments': (
+    'Noch keine Belege',
+    'Aucune pièce jointe',
+    'لا توجد مرفقات',
+  ),
+  'deleteAttachment': (
+    'Beleg löschen?',
+    'Supprimer la pièce jointe ?',
+    'حذف المرفق؟',
+  ),
+  'attachmentTooLarge': (
+    'Die Datei darf höchstens 5 MB groß sein.',
+    'La taille maximale est de 5 Mo.',
+    'الحد الأقصى لحجم الملف هو 5 ميغابايت.',
+  ),
+  'attachmentFormat': (
+    'Wähle ein PDF, JPG oder PNG.',
+    'Choisissez un PDF, JPG ou PNG.',
+    'اختر ملف PDF أو صورة JPG أو PNG.',
+  ),
+  'attachmentError': (
+    'Datei konnte nicht verarbeitet werden.',
+    'Le fichier n’a pas pu être traité.',
+    'تعذرت معالجة الملف.',
+  ),
   'payments': ('Teilzahlungen', 'Acomptes', 'الدفعات'),
   'addPayment': ('Zahlung hinzufügen', 'Ajouter un paiement', 'إضافة دفعة'),
   'emptyPayments': (
