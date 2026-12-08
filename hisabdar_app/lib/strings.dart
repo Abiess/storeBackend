@@ -172,6 +172,53 @@ const _messages = <String, (String, String, String)>{
   'title': ('Titel', 'Intitulé', 'العنوان'),
   'phone': ('Telefon', 'Téléphone', 'الهاتف'),
   'trade': ('Gewerk', 'Métier', 'المهنة'),
+  'tradeOther': (
+    'Sonstiges – selbst eingeben',
+    'Autre – saisir',
+    'أخرى – أدخل المهنة',
+  ),
+  'trade_mason': ('Maurer', 'Maçon', 'بنّاء'),
+  'trade_electrician': ('Elektriker', 'Électricien', 'كهربائي'),
+  'trade_plumber': ('Installateur / Klempner', 'Plombier', 'سبّاك'),
+  'trade_tiler': ('Fliesenleger', 'Carreleur', 'مبلّط'),
+  'trade_painter': ('Maler', 'Peintre', 'صبّاغ'),
+  'trade_carpenter': ('Schreiner / Tischler', 'Menuisier', 'نجّار'),
+  'trade_aluminium': (
+    'Aluminiumfensterbauer',
+    'Menuisier aluminium',
+    'صانع نوافذ الألمنيوم',
+  ),
+  'trade_glazier': ('Glaser', 'Vitrier', 'زجّاج'),
+  'trade_plasterer': ('Gipser / Verputzer', 'Plâtrier', 'جبّاص'),
+  'trade_drywall': ('Trockenbauer', 'Plaquiste', 'مركّب الجبس بورد'),
+  'trade_roofer': ('Dachdecker', 'Couvreur', 'عامل الأسقف'),
+  'trade_metalworker': (
+    'Schweißer / Schlosser',
+    'Soudeur / métallier',
+    'حدّاد',
+  ),
+  'trade_airConditioning': (
+    'Klimaanlagentechniker',
+    'Technicien de climatisation',
+    'تقني التكييف',
+  ),
+  'trade_kitchenInstaller': (
+    'Küchenbauer',
+    'Installateur de cuisines',
+    'مركّب المطابخ',
+  ),
+  'trade_landscaper': ('Gartenbauer', 'Paysagiste', 'منسّق حدائق'),
+  'trade_stoneworker': (
+    'Marmor- / Steinleger',
+    'Marbrier / tailleur de pierre',
+    'رخّام',
+  ),
+  'trade_waterproofing': ('Abdichter', 'Étancheur', 'عامل العزل المائي'),
+  'trade_shutterInstaller': (
+    'Rollladenbauer',
+    'Installateur de volets roulants',
+    'مركّب الستائر الدوارة',
+  ),
   'currency': ('Währung', 'Devise', 'العملة'),
   'agreed': ('Vereinbart', 'Convenus', 'المبلغ المتفق عليه'),
   'paid': ('Bezahlt', 'Payés', 'المدفوع'),
@@ -231,17 +278,19 @@ const _messages = <String, (String, String, String)>{
   ),
 };
 
+String translated(String key, String language) {
+  final entry = _messages[key]!;
+  return switch (language) {
+    'fr' => entry.$2,
+    'ar' => entry.$3,
+    _ => entry.$1,
+  };
+}
+
 extension AppStrings on BuildContext {
   String get language => Localizations.localeOf(this).languageCode;
 
-  String t(String key) {
-    final entry = _messages[key]!;
-    return switch (language) {
-      'fr' => entry.$2,
-      'ar' => entry.$3,
-      _ => entry.$1,
-    };
-  }
+  String t(String key) => translated(key, language);
 
   String money(BigInt cents, String currency) {
     final symbols = NumberFormat.decimalPattern(language).symbols;

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'api.dart';
 import 'strings.dart';
+import 'trades.dart';
 
 String errorKey(
   Object error, {
@@ -88,6 +89,7 @@ class _EditorState extends State<_Editor> {
   };
   bool _saving = false;
   String? _error;
+  late String? _tradeSelection = selectedTrade(_values['trade'] as String?);
 
   Future<void> _submit() async {
     if (_saving || !_form.currentState!.validate()) return;
@@ -113,6 +115,49 @@ class _EditorState extends State<_Editor> {
   }
 
   Widget _field(Field field) {
+    if (field.key == 'trade') {
+      return Column(
+        children: [
+          DropdownButtonFormField<String>(
+            initialValue: _tradeSelection,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: context.t('trade')),
+            items: [
+              for (final key in tradeKeys)
+                DropdownMenuItem(
+                  value: tradeCode(key),
+                  child: Text(
+                    context.t('trade_$key'),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              DropdownMenuItem(
+                value: 'other',
+                child: Text(context.t('tradeOther')),
+              ),
+            ],
+            onChanged: _saving
+                ? null
+                : (value) => setState(() => _tradeSelection = value),
+            onSaved: (value) {
+              if (value != 'other') _values[field.key] = value;
+            },
+          ),
+          if (_tradeSelection == 'other') ...[
+            const SizedBox(height: 12),
+            TextFormField(
+              initialValue: selectedTrade(field.value as String?) == 'other'
+                  ? field.value as String
+                  : '',
+              enabled: !_saving,
+              maxLength: field.max,
+              decoration: InputDecoration(labelText: context.t('trade')),
+              onSaved: (text) => _values[field.key] = text?.trim(),
+            ),
+          ],
+        ],
+      );
+    }
     if (field.date) {
       final current = _values[field.key] as DateTime;
       return ListTile(

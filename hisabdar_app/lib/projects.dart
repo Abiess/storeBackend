@@ -6,6 +6,7 @@ import 'attachments.dart';
 import 'editor.dart';
 import 'project_report.dart';
 import 'strings.dart';
+import 'trades.dart';
 
 Future<bool> confirmDeletion(
   BuildContext context,
@@ -586,7 +587,7 @@ class _ProjectPageState extends State<_ProjectPage>
                 title: Text(person['name'] as String),
                 subtitle: Text(
                   [
-                    person['trade'],
+                    tradeLabel(context, person['trade'] as String?),
                     person['phone'],
                   ].whereType<String>().where((s) => s.isNotEmpty).join('\n'),
                 ),
