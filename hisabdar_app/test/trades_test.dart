@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hisabdar/api.dart';
 import 'package:hisabdar/editor.dart';
@@ -16,6 +17,7 @@ void main() {
         MaterialApp(
           locale: Locale(language),
           supportedLocales: locales,
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           home: Builder(
             builder: (context) =>
                 Text(tradeLabel(context, tradeCode('electrician'))),
