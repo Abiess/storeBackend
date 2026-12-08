@@ -28,6 +28,6 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Check account, access and balance behavior
-        run: mvn -B -ntp -Dtest=ConstructionAccessTest,ConstructionAttachmentStorageTest,ConstructionBalanceTest,ConstructionSessionTest,JwtAuthenticationFilterProfileTest test
+        run: mvn -B -ntp -Dtest=ConstructionAccessTest,ConstructionAttachmentStorageTest,ConstructionBalanceTest,ConstructionSessionTest,ConstructionAccountDeletionPageTest,JwtAuthenticationFilterProfileTest test
       - name: Verify PostgreSQL schema
         run: mvn -B -Dtest=ConstructionSchemaTest -Dspring.test.database.replace=NONE -Dspring.datasource.url=jdbc:postgresql://localhost:5432/hisabdar_test -Dspring.datasource.username=test -Dspring.datasource.password=test -Dspring.datasource.driver-class-name=org.postgresql.Driver -Dspring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect -Dspring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect test

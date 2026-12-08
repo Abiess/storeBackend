@@ -143,6 +143,16 @@ const _messages = <String, (String, String, String)>{
   'refresh': ('Aktualisieren', 'Actualiser', 'تحديث'),
   'login': ('Anmelden', 'Se connecter', 'تسجيل الدخول'),
   'logout': ('Abmelden', 'Se déconnecter', 'تسجيل الخروج'),
+  'requestAccountDeletion': (
+    'Konto und Daten löschen lassen',
+    'Demander la suppression du compte et des données',
+    'طلب حذف الحساب والبيانات',
+  ),
+  'deletionPageError': (
+    'Die Löschseite konnte nicht geöffnet werden. Bitte versuche es erneut.',
+    'Impossible d’ouvrir la page de suppression. Réessayez.',
+    'تعذر فتح صفحة الحذف. حاول مرة أخرى.',
+  ),
   'username': ('Benutzername', 'Nom d’utilisateur', 'اسم المستخدم'),
   'loginName': (
     'Benutzername oder Admin-E-Mail',
