@@ -67,7 +67,7 @@ class _HisabDarState extends State<HisabDar> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'HisabDar',
+    title: 'Al-Konnache',
     debugShowCheckedModeBanner: false,
     navigatorKey: _navigator,
     locale: _locale,
@@ -75,12 +75,12 @@ class _HisabDarState extends State<HisabDar> {
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xff0753a5),
-        primary: const Color(0xff0753a5),
+        seedColor: const Color(0xff061535),
+        primary: const Color(0xff061535),
       ),
       scaffoldBackgroundColor: const Color(0xfff7f9fc),
       appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xff0753a5),
+        backgroundColor: Color(0xff061535),
         foregroundColor: Colors.white,
         centerTitle: true,
         titleTextStyle: TextStyle(
@@ -208,7 +208,7 @@ class _LoginState extends State<_Login> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'HisabDar',
+                      'Al-Konnache',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineLarge,
                     ),
