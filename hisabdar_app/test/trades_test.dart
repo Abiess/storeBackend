@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hisabdar/api.dart';
 import 'package:hisabdar/editor.dart';
+import 'package:hisabdar/strings.dart';
 import 'package:hisabdar/trades.dart';
 
 void main() {
@@ -14,6 +15,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           locale: Locale(language),
+          supportedLocales: locales,
           home: Builder(
             builder: (context) =>
                 Text(tradeLabel(context, tradeCode('electrician'))),
@@ -50,7 +52,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButtonFormField<String>));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Sonstiges – selbst eingeben').last);
+    await tester.scrollUntilVisible(
+      find.text('Sonstiges – selbst eingeben'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.text('Sonstiges – selbst eingeben').last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'Lehmbauer');
