@@ -11,7 +11,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>HisabDar</string>
+	<string>Al-Konnache</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -19,11 +19,11 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>HisabDar</string>
+	<string>Al-Konnache</string>
 	<key>NSCameraUsageDescription</key>
-	<string>HisabDar benötigt die Kamera, um Fotos von Belegen aufzunehmen.</string>
+	<string>Al-Konnache benötigt die Kamera, um Fotos von Belegen aufzunehmen.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>HisabDar benötigt Zugriff auf Fotos, um Belege hinzuzufügen.</string>
+	<string>Al-Konnache benötigt Zugriff auf Fotos, um Belege hinzuzufügen.</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
