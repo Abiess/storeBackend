@@ -1,0 +1,50 @@
+name: HisabDar Play bundle
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hisabdar_app
+    env:
+      HISABDAR_UPLOAD_STORE_FILE: ${{ github.workspace }}/hisabdar_app/android/upload-key.jks
+      HISABDAR_UPLOAD_STORE_PASSWORD: ${{ secrets.HISABDAR_UPLOAD_STORE_PASSWORD }}
+      HISABDAR_UPLOAD_KEY_ALIAS: ${{ secrets.HISABDAR_UPLOAD_KEY_ALIAS }}
+      HISABDAR_UPLOAD_KEY_PASSWORD: ${{ secrets.HISABDAR_UPLOAD_KEY_PASSWORD }}
+      HISABDAR_UPLOAD_KEYSTORE_BASE64: ${{ secrets.HISABDAR_UPLOAD_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.5'
+          channel: stable
+      - name: Prepare upload key
+        run: |
+          set -euo pipefail
+          for name in HISABDAR_UPLOAD_STORE_PASSWORD HISABDAR_UPLOAD_KEY_ALIAS HISABDAR_UPLOAD_KEY_PASSWORD HISABDAR_UPLOAD_KEYSTORE_BASE64; do
+            if [ -z "${!name}" ]; then
+              echo "Missing GitHub secret: $name" >&2
+              exit 1
+            fi
+          done
+          umask 077
+          printf '%s' "$HISABDAR_UPLOAD_KEYSTORE_BASE64" | base64 --decode > android/upload-key.jks
+      - run: flutter pub get
+      - run: flutter test
+      - run: flutter build appbundle --release --build-number="${{ github.run_number }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hisabdar-play-bundle
+          path: hisabdar_app/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
