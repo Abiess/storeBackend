@@ -32,6 +32,21 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      - name: Create temporary signing key for size measurement
+        run: |
+          keytool -genkeypair -keystore android/ci-size-check.jks -alias ci-size-check \
+            -keyalg RSA -keysize 2048 -validity 1 -storepass ci-size-check \
+            -keypass ci-size-check -dname "CN=Temporary CI Build"
+          echo "HISABDAR_UPLOAD_STORE_FILE=$GITHUB_WORKSPACE/hisabdar_app/android/ci-size-check.jks" >> "$GITHUB_ENV"
+          echo "HISABDAR_UPLOAD_STORE_PASSWORD=ci-size-check" >> "$GITHUB_ENV"
+          echo "HISABDAR_UPLOAD_KEY_ALIAS=ci-size-check" >> "$GITHUB_ENV"
+          echo "HISABDAR_UPLOAD_KEY_PASSWORD=ci-size-check" >> "$GITHUB_ENV"
+      - name: Measure release APK size (ARM64)
+        run: |
+          flutter build apk --release --target-platform android-arm64 --analyze-size
+          bytes=$(stat -c%s build/app/outputs/flutter-apk/app-release.apk)
+          echo "### Al-Konnache ARM64 release APK" >> "$GITHUB_STEP_SUMMARY"
+          echo "$bytes bytes (APK size, not Play download size)" >> "$GITHUB_STEP_SUMMARY"
       - run: flutter build apk --debug
       - run: cp build/app/outputs/flutter-apk/app-debug.apk build/hisabdar-debug.apk
       - uses: actions/upload-artifact@v4

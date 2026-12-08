@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'attachments.dart';
@@ -166,21 +167,49 @@ class _ProjectsPageState extends State<ProjectsPage>
     }
   }
 
+  Future<void> _requestAccountDeletion() async {
+    bool opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse('https://api.markt.ma/api/public/hisabdar/delete-account'),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      // The platform may not have a browser installed.
+    }
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.t('deletionPageError'))),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('HisabDar'),
+      title: const Text('Al-Konnache'),
       actions: [
         LanguageMenu(widget.language),
         PopupMenuButton<String>(
-          onSelected: (value) =>
-              value == 'account' ? _account() : widget.signOut(),
+          onSelected: (value) {
+            if (value == 'account') {
+              _account();
+            } else if (value == 'deleteAccount') {
+              _requestAccountDeletion();
+            } else {
+              widget.signOut();
+            }
+          },
           itemBuilder: (_) => [
             if (widget.canProvision)
               PopupMenuItem(
                 value: 'account',
                 child: Text(context.t('account')),
               ),
+            PopupMenuItem(
+              value: 'deleteAccount',
+              child: Text(context.t('requestAccountDeletion')),
+            ),
             PopupMenuItem(value: 'logout', child: Text(context.t('logout'))),
           ],
         ),
