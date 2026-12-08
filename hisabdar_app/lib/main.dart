@@ -201,10 +201,16 @@ class _LoginState extends State<_Login> {
                   shrinkWrap: true,
                   padding: const EdgeInsets.all(24),
                   children: [
-                    Icon(
-                      Icons.home_work_outlined,
-                      size: 52,
-                      color: Theme.of(context).colorScheme.primary,
+                    Center(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(28),
+                        child: Image.asset(
+                          'assets/branding/login-mark.png',
+                          width: 128,
+                          height: 128,
+                          excludeFromSemantics: true,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Text(
