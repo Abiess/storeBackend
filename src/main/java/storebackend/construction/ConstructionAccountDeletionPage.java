@@ -20,4 +20,13 @@ public class ConstructionAccountDeletionPage {
                 .header("X-Content-Type-Options", "nosniff")
                 .body(new ClassPathResource("hisabdar/delete-account.html"));
     }
+
+    @GetMapping("/api/public/hisabdar/privacy")
+    public ResponseEntity<Resource> privacyPage() {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .contentType(new MediaType("text", "html", StandardCharsets.UTF_8))
+                .header("X-Content-Type-Options", "nosniff")
+                .body(new ClassPathResource("hisabdar/privacy.html"));
+    }
 }
