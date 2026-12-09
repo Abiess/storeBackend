@@ -44,3 +44,10 @@ jobs:
             curl --silent --show-error --insecure --resolve api.markt.ma:443:127.0.0.1 --output /dev/null --write-out '%{http_code} total=%{time_total}s\\n' --connect-timeout 3 --max-time 8 https://api.markt.ma/api/public/hisabdar/privacy || true
             echo 'Memory:'
             free -h
+
+      - name: Verify public HTTPS after server check
+        run: |
+          for path in /api/public/hisabdar/privacy /api/public/hisabdar/delete-account; do
+            printf '%s: ' "$path"
+            curl --silent --show-error --output /dev/null --write-out '%{http_code} total=%{time_total}s\\n' --connect-timeout 5 --max-time 12 "https://api.markt.ma$path" || true
+          done
