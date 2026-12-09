@@ -32,5 +32,8 @@ jobs:
             curl --silent --show-error --output /dev/null --write-out '%{http_code} total=%{time_total}s\n' --connect-timeout 3 --max-time 8 http://127.0.0.1:8080/api/public/hisabdar/privacy || true
             echo 'Local nginx privacy:'
             curl --silent --show-error --insecure --resolve api.markt.ma:443:127.0.0.1 --output /dev/null --write-out '%{http_code} total=%{time_total}s\n' --connect-timeout 3 --max-time 8 https://api.markt.ma/api/public/hisabdar/privacy || true
+            echo 'Nginx failure details:'
+            systemctl show nginx -p ActiveState -p Result -p ExecMainStatus --no-pager
+            sudo journalctl -u nginx -n 25 --no-pager -o cat | tail -n 25
             echo 'Memory:'
             free -h
