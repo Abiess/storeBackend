@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'editor.dart';
@@ -264,6 +265,13 @@ class _LoginState extends State<_Login> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : Text(context.t('login')),
+                    ),
+                    TextButton(
+                      onPressed: () => launchUrl(
+                        Uri.parse('https://api.markt.ma/api/public/hisabdar/privacy'),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      child: Text(context.t('privacyPolicy')),
                     ),
                   ],
                 ),
