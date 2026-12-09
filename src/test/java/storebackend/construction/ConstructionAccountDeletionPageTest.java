@@ -20,4 +20,16 @@ class ConstructionAccountDeletionPageTest {
         assertTrue(html.contains("lang=\"fr\""));
         assertTrue(html.contains("lang=\"ar\""));
     }
+
+    @Test
+    void publicPrivacyResourceNamesControllerAndExplainsDataProcessing() throws Exception {
+        var response = new ConstructionAccountDeletionPage().privacyPage();
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        var html = new String(response.getBody().getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        assertTrue(html.contains("Datenschutzerklärung für Al-Konnache"));
+        assertTrue(html.contains("Abdellah Es-Soudati"));
+        assertTrue(html.contains("mailto:essoudati@gmail.com"));
+        assertTrue(html.contains("Teilzahlungen"));
+        assertTrue(html.contains("/api/public/hisabdar/delete-account"));
+    }
 }
