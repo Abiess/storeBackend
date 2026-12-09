@@ -196,6 +196,11 @@ class _ProjectsPageState extends State<ProjectsPage>
               _account();
             } else if (value == 'deleteAccount') {
               _requestAccountDeletion();
+            } else if (value == 'privacy') {
+              launchUrl(
+                Uri.parse('https://api.markt.ma/api/public/hisabdar/privacy'),
+                mode: LaunchMode.externalApplication,
+              );
             } else {
               widget.signOut();
             }
@@ -209,6 +214,10 @@ class _ProjectsPageState extends State<ProjectsPage>
             PopupMenuItem(
               value: 'deleteAccount',
               child: Text(context.t('requestAccountDeletion')),
+            ),
+            PopupMenuItem(
+              value: 'privacy',
+              child: Text(context.t('privacyPolicy')),
             ),
             PopupMenuItem(value: 'logout', child: Text(context.t('logout'))),
           ],
