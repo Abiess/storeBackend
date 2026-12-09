@@ -148,6 +148,11 @@ const _messages = <String, (String, String, String)>{
     'Demander la suppression du compte et des données',
     'طلب حذف الحساب والبيانات',
   ),
+  'privacyPolicy': (
+    'Datenschutzerklärung',
+    'Politique de confidentialité',
+    'سياسة الخصوصية',
+  ),
   'deletionPageError': (
     'Die Löschseite konnte nicht geöffnet werden. Bitte versuche es erneut.',
     'Impossible d’ouvrir la page de suppression. Réessayez.',
