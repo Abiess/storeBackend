@@ -1,0 +1,36 @@
+name: Diagnose public API availability
+on:
+  push:
+    branches:
+      - diagnostics/api-public-access
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe public HTTPS from runner
+        run: |
+          for path in /api/public/hisabdar/privacy /actuator/health; do
+            printf '%s: ' "$path"
+            curl --silent --show-error --output /dev/null --write-out '%{http_code} connect=%{time_connect}s total=%{time_total}s\n' --connect-timeout 5 --max-time 12 "https://api.markt.ma$path" || true
+          done
+      - name: Inspect VPS listener and local routes
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          command_timeout: 2m
+          script: |
+            echo 'Services:'
+            systemctl is-active nginx storebackend || true
+            echo 'Listeners:'
+            ss -ltn | awk 'NR == 1 || $4 ~ /:443$|:8080$/'
+            echo 'Nginx syntax:'
+            sudo nginx -t 2>&1 | tail -n 3
+            echo 'Local backend privacy:'
+            curl --silent --show-error --output /dev/null --write-out '%{http_code} total=%{time_total}s\n' --connect-timeout 3 --max-time 8 http://127.0.0.1:8080/api/public/hisabdar/privacy || true
+            echo 'Local nginx privacy:'
+            curl --silent --show-error --insecure --resolve api.markt.ma:443:127.0.0.1 --output /dev/null --write-out '%{http_code} total=%{time_total}s\n' --connect-timeout 3 --max-time 8 https://api.markt.ma/api/public/hisabdar/privacy || true
+            echo 'Memory:'
+            free -h
