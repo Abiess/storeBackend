@@ -30,8 +30,8 @@ class ConstructionAccountDeletionPageTest {
         assertTrue(html.contains("Abdellah Es-Soudati"));
         assertTrue(html.contains("mailto:essoudati@gmail.com"));
         assertTrue(html.contains("Teilzahlungen"));
-        assertTrue(html.contains("id=\\"fr\\""));
-        assertTrue(html.contains("id=\\"ar\\""));
+        assertTrue(html.contains("id=\"fr\""));
+        assertTrue(html.contains("id=\"ar\""));
         assertTrue(html.contains("Politique de confidentialité"));
         assertTrue(html.contains("سياسة الخصوصية"));
         assertTrue(html.contains("/api/public/hisabdar/delete-account"));
