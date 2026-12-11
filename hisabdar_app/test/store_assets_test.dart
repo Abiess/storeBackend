@@ -83,6 +83,8 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), 'TestPassword123');
     await tester.tap(find.text('Se connecter'));
     await tester.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
 
     await expectLater(
       find.byType(MaterialApp),
