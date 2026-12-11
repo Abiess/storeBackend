@@ -58,15 +58,17 @@ void main() {
     final flutterRoot = Platform.environment['FLUTTER_ROOT'] ??
         File(flutterBinary).resolveSymbolicLinksSync().replaceFirst(RegExp(r'/bin/flutter$'), '');
     final fontRoot = '$flutterRoot/bin/cache/artifacts/material_fonts';
-    for (final (family, filename) in [
-      ('Roboto', 'Roboto-Regular.ttf'),
-      ('MaterialIcons', 'MaterialIcons-Regular.otf'),
-    ]) {
-      final fontBytes = await File('$fontRoot/$filename').readAsBytes();
-      await (FontLoader(family)
-            ..addFont(Future.value(ByteData.sublistView(fontBytes))))
-          .load();
-    }
+    await tester.runAsync(() async {
+      for (final (family, filename) in [
+        ('Roboto', 'Roboto-Regular.ttf'),
+        ('MaterialIcons', 'MaterialIcons-Regular.otf'),
+      ]) {
+        final fontBytes = await File('$fontRoot/$filename').readAsBytes();
+        await (FontLoader(family)
+              ..addFont(Future.value(ByteData.sublistView(fontBytes))))
+            .load();
+      }
+    });
 
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 3;
