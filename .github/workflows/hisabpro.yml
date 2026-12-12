@@ -1,7 +1,6 @@
 name: HisabPro Android
 on:
-  push:
-    branches: [feature/hisabpro-electrician]
+  pull_request:
     paths: ['hisabpro/**', '.github/workflows/hisabpro.yml', 'src/**/hisabpro/**']
   workflow_dispatch:
 permissions:
@@ -27,6 +26,7 @@ jobs:
           cp -r "$RUNNER_TEMP/hisabpro/android" hisabpro/
           sed -i 's/android:label="hisabpro"/android:label="HisabPro"/' hisabpro/android/app/src/main/AndroidManifest.xml
           mkdir -p hisabpro/assets
+          sudo apt-get install -y fonts-dejavu-core
           cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf /usr/share/doc/fonts-dejavu-core/copyright hisabpro/assets/
       - name: Test and build
         working-directory: hisabpro
