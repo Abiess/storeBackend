@@ -8,6 +8,7 @@ import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'catalog.dart';
 import 'archive.dart';
+import 'dashboard.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,7 +31,10 @@ class _Home extends State<HisabPro> {
   Map get prices => data.putIfAbsent('prices', () => {});
   bool get ar => data['ar'] == true;
   String t(String fr, String arabic) => ar ? arabic : fr;
-  int page = 0;
+  int page = -1;
+  Future<List<Entry>>? history;
+  Future<List<Entry>> loadHistory() async => (await LocalArchive.open()).list();
+  Map get statuses => data.putIfAbsent('statuses', () => {});
   String search = '';
   final messenger = GlobalKey<ScaffoldMessengerState>();
 
@@ -158,6 +162,7 @@ class _Home extends State<HisabPro> {
       final bytes = await pdf.save();
       if (archive) {
         await (await LocalArchive.open()).save(client[0], lines.fold<int>(0, (a,b) => a + sum(b)), bytes);
+        history = null;
         alert(t('PDF enregistré dans l’historique', 'تم حفظ الملف في السجل'));
       } else {
         await Printing.sharePdf(bytes: bytes, filename: 'Devis-$date.pdf');
@@ -186,6 +191,14 @@ class _Home extends State<HisabPro> {
   }
 
   Widget body(BuildContext ctx) {
+    if (page == -1) {
+      return Dashboard(ar: ar, entries: history ??= loadHistory(),
+        statuses: statuses, clients: clients, draft: lines.isEmpty ? null : total,
+        compose: () => setState(() => page = 0),
+        retry: () => setState(() => history = null),
+        editClient: (i) => contact(ctx, index: i),
+        update: (id, status) { statuses[id] = status; save(); });
+    }
     final company = data['company'];
     return ListView(padding: const EdgeInsets.all(16), children: [
       if (page == 0) ...[
@@ -257,16 +270,59 @@ class _Home extends State<HisabPro> {
     locale: Locale(ar ? 'ar' : 'fr'),
     supportedLocales: const [Locale('fr'), Locale('ar')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: ThemeData(colorSchemeSeed: const Color(0xff006857), useMaterial3: true),
+    theme: ThemeData(
+      navigationBarTheme: const NavigationBarThemeData(
+        backgroundColor: Colors.white, indicatorColor: Color(0xffdce9ff),
+        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+      ),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xff061535),
+        primary: const Color(0xff061535),
+      ),
+      scaffoldBackgroundColor: const Color(0xfff7f9fc),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xff061535),
+        foregroundColor: Colors.white,
+        centerTitle: true,
+        titleTextStyle: TextStyle(
+          color: Colors.white,
+          fontSize: 21,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Color(0xffdce2e9)),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+      ),
+    ),
     home: Scaffold(appBar: AppBar(title: const Text('HisabPro'), actions: [
       Builder(builder: (ctx) => IconButton(icon: const Icon(Icons.history),
         tooltip: t('Historique','السجل'),
         onPressed: () => Navigator.push(ctx, MaterialPageRoute(builder: (_) => ArchivePage(ar))))),
-      TextButton(onPressed: () { data['ar'] = !ar; save(); }, child: Text(ar ? 'FR' : 'العربية')),
+      TextButton(style: TextButton.styleFrom(foregroundColor: Colors.white), onPressed: () { data['ar'] = !ar; save(); }, child: Text(ar ? 'FR' : 'العربية')),
     ]), body: Builder(builder: body),
-    bottomNavigationBar: NavigationBar(selectedIndex: page,
-      onDestinationSelected: (i) => setState(() { if (page != i) search = ''; page = i; }),
+    bottomNavigationBar: NavigationBar(selectedIndex: page + 1,
+      onDestinationSelected: (i) => setState(() { if (page != i - 1) search = ''; page = i - 1; }),
       destinations: [
+        NavigationDestination(icon: const Icon(Icons.home_outlined), label: t('Accueil','الرئيسية')),
         NavigationDestination(icon: const Icon(Icons.description_outlined), label: quote),
         NavigationDestination(icon: const Icon(Icons.bolt), label: t('Catalogue','الدليل')),
         NavigationDestination(icon: const Icon(Icons.people_outline), label: t('Clients','الزبائن')),
