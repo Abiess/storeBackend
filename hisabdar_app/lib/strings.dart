@@ -4,7 +4,13 @@ import 'package:intl/intl.dart';
 const locales = [Locale('de'), Locale('fr'), Locale('ar')];
 
 const _messages = <String, (String, String, String)>{
-  'projectEntry': ('Eintrag', 'Entrée', 'عنصر'),
+  'projectEntry': ('Neuer Eintrag', 'Nouveau projet', 'مشروع جديد'),
+  'addProjectEntry': ('Hinzufügen', 'Ajouter', 'إضافة'),
+  'providerBanks': ('Banken', 'Banques', 'البنوك'),
+  'providerInternet': ('Internet und Mobilfunk', 'Internet et téléphonie', 'الإنترنت والاتصالات'),
+  'providerInsurance': ('Versicherungen', 'Assurances', 'التأمين'),
+  'providerUtilities': ('Strom und Wasser', 'Eau et électricité', 'الماء والكهرباء'),
+  'providerOther': ('Eigener Anbieter', 'Autre fournisseur', 'مزود آخر'),
   'kind': ('Typ', 'Type', 'النوع'),
   'expenseProject': ('Ausgabenprojekt', 'Projet de dépenses', 'مشروع مصاريف'),
   'expenseProjects': ('Ausgabenprojekte', 'Projets de dépenses', 'مشاريع المصاريف'),
