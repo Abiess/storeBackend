@@ -4,6 +4,7 @@ import 'package:hisabdar/api.dart';
 import 'package:hisabdar/attachments.dart';
 import 'package:hisabdar/editor.dart';
 import 'package:hisabdar/main.dart';
+import 'package:hisabdar/strings.dart';
 
 class FakeConstructionApi extends ConstructionApi {
   String? user;
@@ -72,6 +73,57 @@ Future<void> login(
 }
 
 void main() {
+  test('French project actions use natural labels', () {
+    expect(translated('addProjectEntry', 'fr'), 'Ajouter');
+    expect(translated('projectEntry', 'fr'), 'Nouveau projet');
+  });
+
+  testWidgets('Expense provider supports existing custom and preset names', (
+    tester,
+  ) async {
+    Json? saved;
+    Future<void> openEditor(Object? current) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => edit(
+                  context,
+                  title: 'expenseProvider',
+                  fields: [
+                    Field('name', value: current, max: 200, providerPicker: true),
+                  ],
+                  save: (value) async {
+                    saved = value;
+                  },
+                  expire: () {},
+                ),
+                child: const Text('Editor'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Editor'));
+      await tester.pumpAndSettle();
+    }
+
+    await openEditor('Agence locale');
+    expect(find.text('Agence locale'), findsOneWidget);
+    expect(find.byType(TextFormField), findsOneWidget);
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(saved?['name'], 'Agence locale');
+
+    await openEditor('ING');
+    expect(find.text('ING'), findsOneWidget);
+    expect(find.byType(TextFormField), findsNothing);
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(saved?['name'], 'ING');
+  });
+
   testWidgets('Compact overview groups projects with regular-weight titles', (
     tester,
   ) async {
