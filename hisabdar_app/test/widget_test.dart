@@ -72,6 +72,27 @@ Future<void> login(
 }
 
 void main() {
+  testWidgets('Compact overview groups projects with regular-weight titles', (
+    tester,
+  ) async {
+    final api = FakeConstructionApi();
+    api.projects.add({
+      'id': 5,
+      'name': 'Versicherung',
+      'currency': 'EUR',
+      'kind': 'EXPENSE',
+      'access': 'VIEW',
+    });
+    await login(tester, api, 'bauleiter');
+
+    expect(find.text('Bauprojekte'), findsOneWidget);
+    expect(find.text('Ausgabenprojekte'), findsOneWidget);
+    final projectTitle = tester.widget<Text>(find.text('Versicherung'));
+    expect(projectTitle.style?.fontWeight, FontWeight.w400);
+    expect(find.byIcon(Icons.arrow_forward_ios), findsOneWidget);
+    expect(find.byTooltip('Bearbeiten'), findsOneWidget);
+  });
+
   testWidgets('A payment updates the contract balance', (tester) async {
     final api = FakeConstructionApi();
     await login(tester, api, 'bauleiter');
