@@ -75,34 +75,40 @@ class _HisabDarState extends State<HisabDar> {
     supportedLocales: locales,
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: ThemeData(
+      fontFamily: 'KonnacheSans',
+      fontFamilyFallback: const ['KonnacheArabic'],
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xff061535),
-        primary: const Color(0xff061535),
+        seedColor: const Color(0xff245898),
+        primary: const Color(0xff204e86),
       ),
-      scaffoldBackgroundColor: const Color(0xfff7f9fc),
+      scaffoldBackgroundColor: const Color(0xfffbfcfe),
       appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xff061535),
-        foregroundColor: Colors.white,
-        centerTitle: true,
+        backgroundColor: Color(0xfffbfcfe),
+        foregroundColor: Color(0xff183353),
+        surfaceTintColor: Colors.transparent,
+        centerTitle: false,
         titleTextStyle: TextStyle(
-          color: Colors.white,
-          fontSize: 21,
-          fontWeight: FontWeight.w700,
+          fontFamily: 'KonnacheSans',
+          fontFamilyFallback: ['KonnacheArabic'],
+          color: Color(0xff183353),
+          fontSize: 19,
+          fontWeight: FontWeight.w500,
+          height: 1.35,
         ),
       ),
       cardTheme: CardThemeData(
         color: Colors.white,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xffdce2e9)),
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: Color(0xffd3dfed)),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: const StadiumBorder(),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontWeight: FontWeight.w500),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

@@ -28,3 +28,10 @@ flutter:
     - assets/branding/login-mark.png
     - assets/fonts/NotoSans-Regular.ttf
     - assets/fonts/NotoSansArabic-Regular.ttf
+  fonts:
+    - family: KonnacheSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+    - family: KonnacheArabic
+      fonts:
+        - asset: assets/fonts/NotoSansArabic-Regular.ttf
