@@ -26,6 +26,27 @@ String errorKey(
   return save ? 'saveError' : 'error';
 }
 
+// Brand names are stored exactly as selected, independent of the UI language.
+const _providerGroups = <String, List<String>>{
+  'providerBanks': [
+    'Commerzbank', 'comdirect', 'Deutsche Bank', 'DKB', 'ING',
+    'N26', 'Postbank', 'Santander', 'Sparkasse',
+    'Volksbank / Raiffeisenbank',
+  ],
+  'providerInternet': [
+    '1&1', 'congstar', 'Deutsche Glasfaser', 'o2', 'Telekom',
+    'Vodafone',
+  ],
+  'providerInsurance': [
+    'Allianz', 'AXA', 'Debeka', 'DEVK', 'ERGO', 'Gothaer',
+    'HUK-COBURG', 'R+V', 'VHV', 'Zurich',
+  ],
+  'providerUtilities': [
+    'E.ON', 'EnBW', 'N-ERGIE', 'Octopus Energy', 'Vattenfall', 'Yello',
+    'Stadtwerke',
+  ],
+};
+
 class Field {
   const Field(
     this.key, {
@@ -37,6 +58,7 @@ class Field {
     this.keyboard,
     this.options,
     this.date = false,
+    this.providerPicker = false,
     this.validate,
   });
 
@@ -49,6 +71,7 @@ class Field {
   final TextInputType? keyboard;
   final Map<Object, String>? options;
   final bool date;
+  final bool providerPicker;
   final String? Function(String)? validate;
 }
 
@@ -89,6 +112,9 @@ class _EditorState extends State<_Editor> {
   };
   bool _saving = false;
   String? _error;
+  static const _customProvider = '__custom__';
+  String? _providerSelection;
+  bool _providerChanged = false;
   late String? _tradeSelection = selectedTrade(_values['trade'] as String?);
 
   Future<void> _submit() async {
@@ -153,6 +179,61 @@ class _EditorState extends State<_Editor> {
               maxLength: field.max,
               decoration: InputDecoration(labelText: context.t('trade')),
               onSaved: (text) => _values[field.key] = text?.trim(),
+            ),
+          ],
+        ],
+      );
+    }
+    if (field.providerPicker) {
+      final original = field.value as String?;
+      final known = _providerGroups.values.any(
+        (names) => names.contains(original),
+      );
+      final selection = _providerChanged
+          ? _providerSelection
+          : (known ? original : (original == null ? null : _customProvider));
+      return Column(
+        children: [
+          DropdownButtonFormField<String>(
+            initialValue: selection,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: context.t('expenseProvider')),
+            items: [
+              for (final group in _providerGroups.entries) ...[
+                DropdownMenuItem<String>(
+                  enabled: false,
+                  child: Text(context.t(group.key)),
+                ),
+                for (final name in group.value)
+                  DropdownMenuItem<String>(
+                    value: name,
+                    child: Text(name, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              DropdownMenuItem<String>(
+                value: _customProvider,
+                child: Text(context.t('providerOther')),
+              ),
+            ],
+            onChanged: _saving ? null : (value) => setState(() {
+              _providerChanged = true;
+              _providerSelection = value;
+            }),
+            validator: (value) => value == null ? context.t('required') : null,
+            onSaved: (value) {
+              if (value != _customProvider) _values[field.key] = value;
+            },
+          ),
+          if (selection == _customProvider) ...[
+            const SizedBox(height: 12),
+            TextFormField(
+              initialValue: known ? '' : original,
+              enabled: !_saving,
+              maxLength: field.max,
+              decoration: InputDecoration(labelText: context.t('name')),
+              validator: (value) =>
+                  (value ?? '').trim().isEmpty ? context.t('required') : null,
+              onSaved: (value) => _values[field.key] = value?.trim(),
             ),
           ],
         ],
