@@ -18,12 +18,13 @@ class LocalArchive {
     return LocalArchive(Directory('${docs.path}/quotes'));
   }
 
-  Future<void> save(String customer, int cents, Uint8List pdf) async {
+  Future<void> save(String customer, int cents, Uint8List pdf, {Entry? snapshot}) async {
     await root.create(recursive: true);
     final now = DateTime.now().toUtc();
     final id = now.microsecondsSinceEpoch.toString();
     final temp = File('${root.path}/$id.tmp');
     await temp.writeAsString(jsonEncode({
+      if (snapshot != null) 'snapshot': snapshot,
       'id': id, 'customer': customer, 'cents': cents,
       'createdAt': now.toIso8601String(), 'pdf': base64Encode(pdf),
     }), flush: true);

@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'archive.dart';
 import 'catalog.dart';
+import 'quote.dart';
 
 const navy = Color(0xff061535);
 const stages = ['draft', 'sent', 'accepted', 'rejected'];
 
 class Dashboard extends StatefulWidget {
+  final void Function(Entry, bool)? restore;
   final bool ar;
   final Future<List<Entry>> entries;
   final Map statuses;
@@ -19,7 +21,7 @@ class Dashboard extends StatefulWidget {
   const Dashboard({super.key, required this.ar, required this.entries,
     required this.statuses, required this.clients, required this.draft,
     required this.compose, required this.retry, required this.editClient,
-    required this.update});
+    required this.update, this.restore});
 
   @override
   State<Dashboard> createState() => _DashboardState();
@@ -89,13 +91,14 @@ class _DashboardState extends State<Dashboard> {
   Widget quote(Entry row) {
     final status = stage(row);
     final date = DateTime.parse(row['createdAt']).toLocal();
-    return Card(child: ListTile(
+    return Card(child: Column(children: [ListTile(
       contentPadding: const EdgeInsetsDirectional.only(start: 14, end: 4),
       onTap: () => share(row),
       title: Text(row['customer'], maxLines: 1, overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('${decimal(row["cents"])} MAD', textDirection: TextDirection.ltr),
+        if (row['snapshot'] != null) Text(row['snapshot']['number'], textDirection: TextDirection.ltr),
         Text(MaterialLocalizations.of(context).formatShortDate(date)),
       ]),
       trailing: PopupMenuButton<String>(
@@ -110,14 +113,22 @@ class _DashboardState extends State<Dashboard> {
             Icon(Icons.expand_more, color: color(status), size: 18),
           ])),
       ),
-    ));
+    ),
+    if (row['snapshot'] != null && widget.restore != null)
+      Wrap(children: [
+        TextButton.icon(onPressed: () => widget.restore!(row,true),
+          icon: const Icon(Icons.edit_outlined),label: Text(t('Modifier','تعديل'))),
+        TextButton.icon(onPressed: () => widget.restore!(row,false),
+          icon: const Icon(Icons.copy),label: Text(t('Dupliquer','نسخ'))),
+      ]),
+    ]));
   }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<List<Entry>>(
     future: widget.entries,
     builder: (context, snap) {
-      final rows = snap.data ?? <Entry>[];
+      final rows = latestVersions(snap.data ?? <Entry>[]);
       final visible = rows.where((r) => filter == null || stage(r) == filter).toList();
       final top = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (snap.hasError)

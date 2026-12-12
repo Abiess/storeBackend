@@ -1,9 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:pdf/widgets.dart' as pw;
+import 'quote.dart';
+import 'document.dart';
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'catalog.dart';
@@ -43,16 +44,17 @@ class _Home extends State<HisabPro> {
     messenger.currentState?.showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> save() async {
+  Future<bool> save() async {
     setState(() {});
     try {
-      if (await widget.prefs.setString('workspace1', jsonEncode(data))) return;
+      if (await widget.prefs.setString('workspace1', jsonEncode(data))) return true;
     } catch (_) {}
     alert(t('Échec de sauvegarde', 'تعذر الحفظ'));
+    return false;
   }
 
   Future<List<String>?> form(BuildContext ctx, String title,
-      List<String> labels, List<String> values, {bool numbers = false}) {
+      List<String> labels, List<String> values, {bool numbers = false, bool percent = false}) {
     final key = GlobalKey<FormState>();
     return showDialog<List<String>>(context: ctx, builder: (dialog) =>
       AlertDialog(title: Text(title), content: SingleChildScrollView(
@@ -66,7 +68,7 @@ class _Home extends State<HisabPro> {
             validator: (v) {
               if (numbers) {
                 final n = hundredths(v ?? '');
-                if (n == null || (i == 0 && labels.length == 2 && n == 0)) {
+                if (n == null || (percent && n > 10000) || (!percent && i == 0 && labels.length == 2 && n == 0)) {
                   return t('Valeur incorrecte', 'قيمة غير صالحة');
                 }
               } else if (i == 0 && (v ?? '').trim().isEmpty) {
@@ -121,55 +123,108 @@ class _Home extends State<HisabPro> {
     await save();
   }
 
-  int sum(Map row) => amount(row['qty'], row['price']);
-  String get total => '${decimal(lines.fold<int>(0, (a, b) => a + sum(b)))} MAD';
+  Totals get amounts => Totals(lines, data['rebate'] ?? 0, data['vat'] ?? 0);
+  String get total => '${decimal(amounts.total)} MAD';
   String get quote => t('Devis','عرض السعر');
   String get totalLabel => t('Total','المجموع');
   String get clientLabel => t('Client','الزبون');
+  String get materials => t('Matériel','المواد');
+  String get services => t('Main-d’œuvre','اليد العاملة');
+  String get discount => t('Remise','الخصم');
+  String get vat => t('TVA','الضريبة على القيمة المضافة');
+  bool busy = false;
+
+  Future<void> restore(BuildContext ctx, Entry row, bool edit) async {
+    if (busy) return;
+    if (lines.isNotEmpty) {
+      final ok = await showDialog<bool>(context: ctx, builder: (d) => AlertDialog(
+        title: Text(t('Remplacer le brouillon actuel ?', 'استبدال المسودة الحالية؟')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(t('Annuler','إلغاء'))),
+          FilledButton(onPressed: () => Navigator.pop(d,true), child: Text(t('Remplacer','استبدال'))),
+        ]));
+      if (ok != true || !mounted) return;
+    }
+    final copy = jsonDecode(jsonEncode(row['snapshot'])) as Entry;
+    clearQuote(data);
+    data.addAll(copy);
+    if (!edit) {
+      for (final k in ['number','issued','until']) { data.remove(k); }
+    }
+    identify(data,DateTime.now());
+    page = 0;
+    await save();
+  }
+
+  Future<void> custom(BuildContext ctx, [int? index]) async {
+    final old = index == null ? null : lines[index];
+    final type = await showDialog<bool>(context: ctx, builder: (d) => SimpleDialog(
+      title: Text(t('Type de ligne','نوع البند')),
+      children: [for (final service in [false,true]) SimpleDialogOption(
+        onPressed: () => Navigator.pop(d,service), child: Text(service ? services : materials))]));
+    if (type == null || !ctx.mounted) return;
+    final fields = await form(ctx, type ? services : materials,
+      [t('Désignation','البيان'),t('Unité','الوحدة')], [old?['name'] ?? '',old?['unit'] ?? '']);
+    if (fields == null || !ctx.mounted) return;
+    final v = await form(ctx,fields.first,[t('Quantité','الكمية'),priceLabel],
+      [old == null ? '1' : decimal(old['qty']), old == null ? '' : decimal(old['price'])],numbers:true);
+    if (v == null || !mounted) return;
+    final line = {'name':fields.first,'unit':fields.last,'labour':type,
+      'qty':hundredths(v.first)!, 'price':hundredths(v.last)!};
+    if (index == null) { lines.add(line); } else { lines[index] = line; }
+    await save();
+  }
+
+  Future<void> rates(BuildContext ctx) async {
+    final v = await form(ctx,t('Remise et TVA','الخصم والضريبة'),['$discount %','$vat %'],
+      [decimal(data['rebate'] ?? 0),decimal(data['vat'] ?? 0)],numbers:true,percent:true);
+    if (v == null || !mounted) return;
+    data['rebate'] = hundredths(v.first);
+    data['vat'] = hundredths(v.last);
+    await save();
+  }
+
+  DateTime get issued => DateTime.tryParse(data['issued'] ?? '') ?? DateUtils.dateOnly(DateTime.now());
+  DateTime get until => DateTime.tryParse(data['until'] ?? '') ??
+      DateTime(issued.year,issued.month,issued.day+30);
+
+  Future<void> validity(BuildContext ctx) async {
+    final v = await showDatePicker(context:ctx, firstDate:issued,
+      initialDate:until.isBefore(issued) ? issued : until, lastDate:DateTime(issued.year+10));
+    if (v == null || !mounted) return;
+    data['until'] = day(v);
+    await save();
+  }
 
   Future<void> share({bool archive = false}) async {
+    if (busy) return;
+    if (until.isBefore(issued)) {
+      alert(t('Vérifiez la validité','تحقق من الصلاحية'));
+      return;
+    }
+    busy = true;
     try {
-      final font = pw.Font.ttf(await rootBundle.load('assets/DejaVuSans.ttf'));
-      final pdf = pw.Document();
-      final logo = data['logo'];
-      final client = clients[data['client']];
-      final now = DateTime.now();
-      final date = now.toIso8601String().substring(0, 10);
-      String details(List c) => c.where((v) => v != '').join('\n');
-      final rows = [
-        [t('Désignation','البيان'),t('Quantité','الكمية'), 'MAD', totalLabel],
-        for (final l in lines)
-          [name(l['id']), '${decimal(l['qty'])} ${unit(l['id'])}', decimal(l['price']), decimal(sum(l))],
-      ];
-      pdf.addPage(pw.MultiPage(
-        theme: pw.ThemeData.withFont(base: font, bold: font),
-        textDirection: ar ? pw.TextDirection.rtl : pw.TextDirection.ltr,
-        build: (_) => [
-          if (logo != null) pw.Image(pw.MemoryImage(base64Decode(logo)), height: 54),
-          pw.Text(details(data['company'])),
-          pw.SizedBox(height: 16),
-          pw.Text('$quote   $date', style: pw.TextStyle(fontSize: 22)),
-          pw.Text('$clientLabel\n${details(client)}'),
-          pw.SizedBox(height: 18),
-          pw.Table(children: [
-            for (final row in rows) pw.TableRow(repeat: row == rows.first, children: [
-              for (final cell in (ar ? row.reversed : row))
-                pw.Padding(padding: const pw.EdgeInsets.all(5), child: pw.Text(cell)),
-            ]),
-          ]),
-          pw.Divider(),
-          pw.Text('$totalLabel   $total', style: pw.TextStyle(fontSize: 18)),
-        ]));
-      final bytes = await pdf.save();
+      identify(data, DateTime.now());
+      final snapshot = jsonDecode(jsonEncode({
+        for (final k in quoteFields) if (data.containsKey(k)) k:data[k],
+      })) as Entry;
+      final doc = {...snapshot,'company':data['company'],'customer':clients[data['client']],
+        'logo':data['logo'],'ar':ar};
+      final cents = amounts.total;
+      if (!await save()) return;
+      final bytes = await renderQuote(doc);
       if (archive) {
-        await (await LocalArchive.open()).save(client[0], lines.fold<int>(0, (a,b) => a + sum(b)), bytes);
-        history = null;
+        await (await LocalArchive.open()).save(doc['customer'][0], cents, bytes, snapshot:snapshot);
+        if (!mounted) return;
+        setState(() => history = null);
         alert(t('PDF enregistré dans l’historique', 'تم حفظ الملف في السجل'));
       } else {
-        await Printing.sharePdf(bytes: bytes, filename: 'Devis-$date.pdf');
+        await Printing.sharePdf(bytes: bytes, filename: '${doc["number"]}.pdf');
       }
     } catch (_) {
       alert(t('Erreur PDF','خطأ في الملف'));
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
 
@@ -196,6 +251,7 @@ class _Home extends State<HisabPro> {
       return Dashboard(ar: ar, entries: history ??= widget.readHistory?.call() ?? loadHistory(),
         statuses: statuses, clients: clients, draft: lines.isEmpty ? null : total,
         compose: () => setState(() => page = 0),
+        restore: (row, edit) => restore(ctx,row,edit),
         retry: () => setState(() => history = null),
         editClient: (i) => contact(ctx, index: i),
         update: (id, status) { statuses[id] = status; save(); });
@@ -203,6 +259,7 @@ class _Home extends State<HisabPro> {
     final company = data['company'];
     return ListView(padding: const EdgeInsets.all(16), children: [
       if (page == 0) ...[
+        if (data['number'] != null) Text(data['number'],style: Theme.of(ctx).textTheme.titleLarge),
         DropdownButtonFormField<int>(
           key: ValueKey(data['client']),
           initialValue: data['client'], isExpanded: true,
@@ -213,30 +270,44 @@ class _Home extends State<HisabPro> {
         TextButton.icon(onPressed: () => contact(ctx), icon: const Icon(Icons.person_add_alt),
           label: Text(t('Nouveau client','زبون جديد'))),
         for (var j = 0; j < lines.length; j++)
-          Card(child: ListTile(title: Text(name(lines[j]['id'])),
-            subtitle: Text('${decimal(lines[j]['qty'])} ${unit(lines[j]['id'])} × ${decimal(lines[j]['price'])}\n${decimal(sum(lines[j]))} MAD'),
-            onTap: () => editLine(ctx, lines[j]['id'], j),
+          Card(child: ListTile(title: Text(description(lines[j],ar)),
+            subtitle: Text('${decimal(lines[j]['qty'])} ${measure(lines[j],ar)} × ${decimal(lines[j]['price'])}\n${decimal(lineTotal(lines[j]))} MAD'),
+            onTap: () => lines[j]['id'] == null ? custom(ctx,j) : editLine(ctx, lines[j]['id'], j),
             trailing: IconButton(icon: const Icon(Icons.close), onPressed: () { lines.removeAt(j); save(); }))),
         OutlinedButton.icon(onPressed: () => setState(() => page = 1),
           icon: const Icon(Icons.add), label: Text(t('Ajouter une ligne','إضافة بند'))),
+        TextButton.icon(onPressed: () => custom(ctx),icon: const Icon(Icons.edit_note),
+          label: Text(t('Ligne personnalisée','بند مخصص'))),
+        ListTile(leading: const Icon(Icons.calendar_today_outlined),
+          title: Text(t('Valable jusqu’au','صالح إلى')),trailing: Text(day(until)),
+          onTap: () => validity(ctx)),
+        OutlinedButton(onPressed: () => rates(ctx),child: Text(t('Remise et TVA','الخصم والضريبة'))),
+        if (lines.isNotEmpty) Card(child: Padding(padding: const EdgeInsets.all(14),
+          child: Column(children: [
+            for (final item in [(materials,amounts.materials),(services,amounts.services),
+              if ((data['rebate'] ?? 0)>0) ('$discount ${decimal(data["rebate"])} %',-amounts.discount),
+              if ((data['vat'] ?? 0)>0) ('$vat ${decimal(data["vat"])} %',amounts.tax)])
+              Row(children: [Expanded(child:Text(item.$1)),
+                Text('${item.$2 < 0 ? "-" : ""}${decimal(item.$2.abs())} MAD',textDirection:TextDirection.ltr)]),
+          ]))),
         Padding(padding: const EdgeInsets.symmetric(vertical: 22),
           child: Text('$totalLabel  $total', style: Theme.of(ctx).textTheme.headlineSmall)),
         if (company == null) TextButton(onPressed: () => contact(ctx, company: true),
           child: Text(t('Compléter le profil entreprise','أكمل بيانات الشركة'))),
-        FilledButton.icon(onPressed: company != null && data['client'] != null && lines.isNotEmpty ? share : null,
+        FilledButton.icon(onPressed: !busy && company != null && data['client'] != null && lines.isNotEmpty ? share : null,
           icon: const Icon(Icons.share), label: Text(t('Partager le PDF','مشاركة PDF'))),
         OutlinedButton.icon(
-          onPressed: company != null && data['client'] != null && lines.isNotEmpty
+          onPressed: !busy && company != null && data['client'] != null && lines.isNotEmpty
               ? () => share(archive: true) : null,
           icon: const Icon(Icons.save_outlined), label: Text(t('Archiver le PDF','حفظ في السجل'))),
-        if (lines.isNotEmpty) TextButton(onPressed: () async {
+        if (lines.isNotEmpty || data['number'] != null) TextButton(onPressed: () async {
           final ok = await showDialog<bool>(context: ctx, builder: (d) => AlertDialog(
             title: Text(t('Effacer le devis actuel ?','مسح عرض السعر الحالي؟')),
             actions: [
               TextButton(onPressed: () => Navigator.pop(d), child: Text(t('Annuler','إلغاء'))),
               TextButton(onPressed: () => Navigator.pop(d,true), child: Text(t('Effacer','مسح'))),
             ]));
-          if (ok == true && mounted) { lines.clear(); data.remove('client'); save(); }
+          if (ok == true && mounted) { clearQuote(data); save(); }
         }, child: Text(t('Nouveau devis','عرض سعر جديد'))),
       ] else if (page == 1) ...[
         TextField(decoration: InputDecoration(prefixIcon: const Icon(Icons.search),
