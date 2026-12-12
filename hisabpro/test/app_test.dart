@@ -23,18 +23,22 @@ void main() {
   testWidgets('Quote and RTL switch', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    await tester.pumpWidget(HisabPro(prefs));
+    await tester.pumpWidget(HisabPro(prefs, readHistory: () async => []));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Catalogue'));
+    await tester.tap(find.byIcon(Icons.bolt));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.add_circle_outline).first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).last, '12,50');
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Devis'));
+    await tester.tap(find.byIcon(Icons.description_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Total  12.50 MAD'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.home_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reprendre · 12.50 MAD'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('العربية'));
     await tester.pumpAndSettle();
     expect(Directionality.of(tester.element(find.text('HisabPro'))), TextDirection.rtl);

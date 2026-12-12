@@ -16,5 +16,11 @@ void main() {
     expect(row['cents'], 1250);
     expect(row.containsKey('pdf'), false);
     expect(await archive.read(row['id']), bytes);
+    expect(row['snapshot'], isNull);
+    final snapshot = {'number':'DEV-2026-001','lines':[{'id':2,'qty':100,'price':1250}]};
+    await archive.save('زبون',1250,bytes,snapshot:snapshot);
+    final saved = (await archive.list()).singleWhere((r) => r['snapshot'] != null);
+    expect(saved['snapshot'], snapshot);
+    expect(await archive.read(saved['id']), bytes);
   });
 }
