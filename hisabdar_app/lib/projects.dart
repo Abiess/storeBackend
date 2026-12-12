@@ -299,7 +299,7 @@ class _ProjectsPageState extends State<ProjectsPage>
       foregroundColor: Theme.of(context).colorScheme.onPrimary,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       icon: const Icon(Icons.add),
-      label: Text(context.t('projectEntry')),
+      label: Text(context.t('addProjectEntry')),
     ),
   );
 }
@@ -439,7 +439,12 @@ class _ProjectPageState extends State<_ProjectPage>
       title: _provider,
       expire: expire,
       fields: [
-        Field('name', value: item?['name'], max: 200),
+        Field(
+          'name',
+          value: item?['name'],
+          max: 200,
+          providerPicker: _expense,
+        ),
         if (!_expense)
           Field('trade', value: item?['trade'], max: 100, optional: true),
         Field(
