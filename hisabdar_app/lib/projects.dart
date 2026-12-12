@@ -240,34 +240,64 @@ class _ProjectsPageState extends State<ProjectsPage>
     body: content(
       (projects) => list([
         for (final expense in [false, true]) ...[
-          _SectionTitle(context.t(expense ? 'expenseProjects' : 'projects')),
+          _OverviewSectionTitle(
+            context.t(expense ? 'expenseProjects' : 'projects'),
+          ),
           if (!projects.any((project) => _isExpense(project) == expense))
-            _Empty(context.t(expense ? 'emptyExpenseProjects' : 'emptyProjects')),
+            _Empty(
+              context.t(expense ? 'emptyExpenseProjects' : 'emptyProjects'),
+            ),
           for (final project in projects.where((p) => _isExpense(p) == expense))
             Card(
-            child: ListTile(
-              leading: Icon(expense ? Icons.receipt_long_outlined : Icons.home_work_outlined),
-              title: Text(project['name'] as String),
-              subtitle: Text(project['currency'] as String),
-              trailing: project['access'] == 'VIEW'
-                  ? null
-                  : IconButton(
-                      tooltip: context.t('edit'),
-                      icon: const Icon(Icons.edit_outlined),
-                      onPressed: () => _project(project),
-                    ),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => _ProjectPage(widget.api, project, expire),
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                minVerticalPadding: 8,
+                contentPadding: const EdgeInsetsDirectional.fromSTEB(
+                  12, 0, 8, 0,
+                ),
+                leading: Icon(
+                  expense
+                      ? Icons.receipt_long_outlined
+                      : Icons.home_work_outlined,
+                  size: 21,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                title: Text(
+                  project['name'] as String,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w400,
+                    height: 1.35,
+                  ),
+                ),
+                subtitle: Text(
+                  project['currency'] as String,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                trailing: project['access'] == 'VIEW'
+                    ? const Icon(Icons.arrow_forward_ios, size: 16)
+                    : IconButton(
+                        tooltip: context.t('edit'),
+                        icon: const Icon(Icons.edit_outlined, size: 19),
+                        onPressed: () => _project(project),
+                      ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => _ProjectPage(widget.api, project, expire),
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ]),
     ),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _project,
+      elevation: 0,
+      backgroundColor: Theme.of(context).colorScheme.primary,
+      foregroundColor: Theme.of(context).colorScheme.onPrimary,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       icon: const Icon(Icons.add),
       label: Text(context.t('projectEntry')),
     ),
@@ -875,6 +905,45 @@ class _PaymentsPageState extends State<_PaymentsPage>
       ]);
     }),
   );
+}
+
+class _OverviewSectionTitle extends StatelessWidget {
+  const _OverviewSectionTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 10),
+      child: Row(
+        children: [
+          Flexible(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w500,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Expanded(child: Divider(color: Color(0xffcedef1))),
+        ],
+      ),
+    );
+  }
 }
 
 class _SectionTitle extends StatelessWidget {
