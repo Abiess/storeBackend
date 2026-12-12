@@ -1,0 +1,261 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'catalog.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  runApp(HisabPro(prefs));
+}
+
+class HisabPro extends StatefulWidget {
+  final SharedPreferences prefs;
+  const HisabPro(this.prefs, {super.key});
+  @override
+  State<HisabPro> createState() => _Home();
+}
+
+class _Home extends State<HisabPro> {
+  late final Map<String, dynamic> data =
+      jsonDecode(widget.prefs.getString('workspace1') ?? '{}');
+  List get clients => data.putIfAbsent('clients', () => []);
+  List get lines => data.putIfAbsent('lines', () => []);
+  Map get prices => data.putIfAbsent('prices', () => {});
+  bool get ar => data['ar'] == true;
+  String t(String fr, String arabic) => ar ? arabic : fr;
+  int page = 0;
+  String search = '';
+  final messenger = GlobalKey<ScaffoldMessengerState>();
+
+  void alert(String message) {
+    messenger.currentState?.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> save() async {
+    setState(() {});
+    try {
+      if (await widget.prefs.setString('workspace1', jsonEncode(data))) return;
+    } catch (_) {}
+    alert(t('Échec de sauvegarde', 'تعذر الحفظ'));
+  }
+
+  Future<List<String>?> form(BuildContext ctx, String title,
+      List<String> labels, List<String> values, {bool numbers = false}) {
+    final key = GlobalKey<FormState>();
+    return showDialog<List<String>>(context: ctx, builder: (dialog) =>
+      AlertDialog(title: Text(title), content: SingleChildScrollView(
+        child: Form(key: key, child: Column(mainAxisSize: MainAxisSize.min,
+          children: List.generate(labels.length, (i) => TextFormField(
+            initialValue: values[i],
+            maxLength: numbers ? 10 : 80,
+            keyboardType: numbers ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            decoration: InputDecoration(labelText: labels[i]),
+            onChanged: (v) => values[i] = v.trim(),
+            validator: (v) {
+              if (numbers) {
+                final n = hundredths(v ?? '');
+                if (n == null || (i == 0 && labels.length == 2 && n == 0)) {
+                  return t('Valeur incorrecte', 'قيمة غير صالحة');
+                }
+              } else if (i == 0 && (v ?? '').trim().isEmpty) {
+                return t('Champ requis', 'حقل مطلوب');
+              }
+              return null;
+            },
+          ))))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(t('Annuler','إلغاء'))),
+          FilledButton(onPressed: () {
+            if (key.currentState!.validate()) Navigator.pop(dialog, values);
+          }, child: Text(t('Enregistrer','حفظ'))),
+        ]));
+  }
+
+  Future<void> contact(BuildContext ctx, {bool company = false, int? index}) async {
+    final old = company ? data['company'] : index == null ? null : clients[index];
+    final v = await form(ctx, company ? t('Entreprise','الشركة') : t('Client','الزبون'),
+      [t('Nom','الاسم'), t('Téléphone','الهاتف'), t('Adresse','العنوان')],
+      old == null ? ['', '', ''] : List<String>.from(old));
+    if (v == null || !mounted) return;
+    if (company) {
+      data['company'] = v;
+    } else if (index == null) {
+      clients.add(v);
+      data['client'] = clients.length - 1;
+    } else {
+      clients[index] = v;
+    }
+    await save();
+  }
+
+  String get priceLabel => t('Prix unitaire (MAD)','ثمن الوحدة (MAD)');
+  String name(int i) => catalog[i][ar ? 1 : 0];
+  String unit(int i) => ar ? const {'u':'وحدة','m':'م','h':'ساعة'}[catalog[i][2]]! : catalog[i][2];
+
+  Future<void> editLine(BuildContext ctx, int i, [int? index]) async {
+    final old = index == null ? null : lines[index];
+    final price = old?['price'] ?? prices['$i'];
+    final v = await form(ctx, name(i), [t('Quantité','الكمية') + ' (${unit(i)})', priceLabel],
+      [old == null ? '1' : decimal(old['qty']), price == null ? '' : decimal(price)], numbers: true);
+    if (v == null || !mounted) return;
+    final row = {'id': i, 'qty': hundredths(v.first)!, 'price': hundredths(v.last)!};
+    if (index == null) {
+      lines.add(row);
+      prices.putIfAbsent('$i', () => row['price']);
+      alert(t('Ajouté au devis','تمت الإضافة إلى عرض السعر'));
+    } else {
+      lines[index] = row;
+    }
+    await save();
+  }
+
+  int sum(Map row) => amount(row['qty'], row['price']);
+  String get total => '${decimal(lines.fold<int>(0, (a, b) => a + sum(b)))} MAD';
+  String get quote => t('Devis','عرض السعر');
+  String get totalLabel => t('Total','المجموع');
+  String get clientLabel => t('Client','الزبون');
+
+  Future<void> share() async {
+    try {
+      final font = pw.Font.ttf(await rootBundle.load('assets/DejaVuSans.ttf'));
+      final pdf = pw.Document();
+      final logo = data['logo'];
+      final client = clients[data['client']];
+      final now = DateTime.now();
+      final date = now.toIso8601String().substring(0, 10);
+      String details(List c) => c.where((v) => v != '').join('\n');
+      final rows = [
+        [t('Désignation','البيان'),t('Quantité','الكمية'), 'MAD', totalLabel],
+        for (final l in lines)
+          [name(l['id']), '${decimal(l['qty'])} ${unit(l['id'])}', decimal(l['price']), decimal(sum(l))],
+      ];
+      pdf.addPage(pw.MultiPage(
+        theme: pw.ThemeData.withFont(base: font, bold: font),
+        textDirection: ar ? pw.TextDirection.rtl : pw.TextDirection.ltr,
+        build: (_) => [
+          if (logo != null) pw.Image(pw.MemoryImage(base64Decode(logo)), height: 54),
+          pw.Text(details(data['company'])),
+          pw.SizedBox(height: 16),
+          pw.Text('$quote   $date', style: pw.TextStyle(fontSize: 22)),
+          pw.Text('$clientLabel\n${details(client)}'),
+          pw.SizedBox(height: 18),
+          pw.Table(children: [
+            for (final row in rows) pw.TableRow(repeat: row == rows.first, children: [
+              for (final cell in (ar ? row.reversed : row))
+                pw.Padding(padding: const pw.EdgeInsets.all(5), child: pw.Text(cell)),
+            ]),
+          ]),
+          pw.Divider(),
+          pw.Text('$totalLabel   $total', style: pw.TextStyle(fontSize: 18)),
+        ]));
+      await Printing.sharePdf(bytes: await pdf.save(), filename: 'Devis-$date.pdf');
+    } catch (_) {
+      alert(t('Impossible de partager le PDF','تعذرت مشاركة الملف'));
+    }
+  }
+
+  Future<void> pickLogo() async {
+    try {
+      final file = await ImagePicker().pickImage(source: ImageSource.gallery,
+          maxWidth: 480, maxHeight: 480, imageQuality: 85);
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (bytes.length > 700000 || !(bytes[0] == 137 || bytes[0] == 255)) {
+        alert(t('Choisir un PNG ou JPEG de moins de 700 Ko','اختر صورة PNG أو JPEG أقل من 700 كيلوبايت'));
+        return;
+      }
+      if (!mounted) return;
+      data['logo'] = base64Encode(bytes);
+      await save();
+    } catch (_) {
+      alert(t('Image indisponible','الصورة غير متاحة'));
+    }
+  }
+
+  Widget body(BuildContext ctx) {
+    final company = data['company'];
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      if (page == 0) ...[
+        DropdownButtonFormField<int>(
+          key: ValueKey(data['client']),
+          initialValue: data['client'], isExpanded: true,
+          decoration: InputDecoration(labelText: clientLabel),
+          items: [for (var i = 0; i < clients.length; i++)
+            DropdownMenuItem(value: i, child: Text(clients[i][0]))],
+          onChanged: (i) { data['client'] = i; save(); }),
+        TextButton.icon(onPressed: () => contact(ctx), icon: const Icon(Icons.person_add_alt),
+          label: Text(t('Nouveau client','زبون جديد'))),
+        for (var j = 0; j < lines.length; j++)
+          Card(child: ListTile(title: Text(name(lines[j]['id'])),
+            subtitle: Text('${decimal(lines[j]['qty'])} ${unit(lines[j]['id'])} × ${decimal(lines[j]['price'])}\n${decimal(sum(lines[j]))} MAD'),
+            onTap: () => editLine(ctx, lines[j]['id'], j),
+            trailing: IconButton(icon: const Icon(Icons.close), onPressed: () { lines.removeAt(j); save(); }))),
+        OutlinedButton.icon(onPressed: () => setState(() => page = 1),
+          icon: const Icon(Icons.add), label: Text(t('Ajouter une ligne','إضافة بند'))),
+        Padding(padding: const EdgeInsets.symmetric(vertical: 22),
+          child: Text('$totalLabel  $total', style: Theme.of(ctx).textTheme.headlineSmall)),
+        if (company == null) TextButton(onPressed: () => contact(ctx, company: true),
+          child: Text(t('Compléter le profil entreprise','أكمل بيانات الشركة'))),
+        FilledButton.icon(onPressed: company != null && data['client'] != null && lines.isNotEmpty ? share : null,
+          icon: const Icon(Icons.share), label: Text(t('Partager le PDF','مشاركة PDF'))),
+        if (lines.isNotEmpty) TextButton(onPressed: () async {
+          final ok = await showDialog<bool>(context: ctx, builder: (d) => AlertDialog(
+            title: Text(t('Effacer le devis actuel ?','مسح عرض السعر الحالي؟')),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(d), child: Text(t('Annuler','إلغاء'))),
+              TextButton(onPressed: () => Navigator.pop(d,true), child: Text(t('Effacer','مسح'))),
+            ]));
+          if (ok == true && mounted) { lines.clear(); data.remove('client'); save(); }
+        }, child: Text(t('Nouveau devis','عرض سعر جديد'))),
+      ] else if (page == 1) ...[
+        TextField(decoration: InputDecoration(prefixIcon: const Icon(Icons.search),
+          hintText: t('Rechercher','بحث')), onChanged: (v) => setState(() => search = v.trim().toLowerCase())),
+        for (var i = 0; i < catalog.length; i++)
+          if (catalog[i].join(' ').toLowerCase().contains(search))
+            ListTile(title: Text(name(i)), onTap: () async {
+              final v = await form(ctx, name(i), [priceLabel],
+                [prices['$i'] == null ? '' : decimal(prices['$i'])], numbers: true);
+              if (v != null && mounted) { prices['$i'] = hundredths(v.first); save(); }
+            }, subtitle: Text(prices['$i'] == null ? t('Définir le prix','تحديد الثمن') :
+              '${decimal(prices['$i'])} MAD / ${unit(i)}'),
+              trailing: IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: () => editLine(ctx,i))),
+      ] else if (page == 2) ...[
+        FilledButton(onPressed: () => contact(ctx), child: Text(t('Nouveau client','زبون جديد'))),
+        for (var i = 0; i < clients.length; i++)
+          ListTile(title: Text(clients[i][0]), subtitle: Text(clients[i][1]),
+            trailing: const Icon(Icons.edit_outlined), onTap: () => contact(ctx,index:i)),
+      ] else ...[
+        if (data['logo'] != null) Image.memory(base64Decode(data['logo']),height:100),
+        TextButton(onPressed: pickLogo, child: Text(t('Choisir le logo','اختيار الشعار'))),
+        ListTile(title: Text(company?[0] ?? t('Entreprise','الشركة')),
+          subtitle: Text(company == null ? '' : '${company[1]}\n${company[2]}'),
+          trailing: const Icon(Icons.edit_outlined), onTap: () => contact(ctx,company:true)),
+      ],
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false, scaffoldMessengerKey: messenger,
+    locale: Locale(ar ? 'ar' : 'fr'),
+    supportedLocales: const [Locale('fr'), Locale('ar')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    theme: ThemeData(colorSchemeSeed: const Color(0xff006857), useMaterial3: true),
+    home: Scaffold(appBar: AppBar(title: const Text('HisabPro'), actions: [
+      TextButton(onPressed: () { data['ar'] = !ar; save(); }, child: Text(ar ? 'FR' : 'العربية')),
+    ]), body: Builder(builder: body),
+    bottomNavigationBar: NavigationBar(selectedIndex: page,
+      onDestinationSelected: (i) => setState(() { if (page != i) search = ''; page = i; }),
+      destinations: [
+        NavigationDestination(icon: const Icon(Icons.description_outlined), label: quote),
+        NavigationDestination(icon: const Icon(Icons.bolt), label: t('Catalogue','الدليل')),
+        NavigationDestination(icon: const Icon(Icons.people_outline), label: t('Clients','الزبائن')),
+        NavigationDestination(icon: const Icon(Icons.business), label: t('Profil','الشركة')),
+      ])));
+}

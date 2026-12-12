@@ -1,0 +1,53 @@
+name: HisabPro Android
+on:
+  push:
+    branches: [feature/hisabpro-electrician]
+    paths: ['hisabpro/**', '.github/workflows/hisabpro.yml', 'src/**/hisabpro/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate Android project and bundle licensed font
+        run: |
+          flutter create --no-pub --platforms android --org ma.markt --project-name hisabpro "$RUNNER_TEMP/hisabpro"
+          cp -r "$RUNNER_TEMP/hisabpro/android" hisabpro/
+          sed -i 's/android:label="hisabpro"/android:label="HisabPro"/' hisabpro/android/app/src/main/AndroidManifest.xml
+          mkdir -p hisabpro/assets
+          cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf /usr/share/doc/fonts-dejavu-core/copyright hisabpro/assets/
+      - name: Test and build
+        working-directory: hisabpro
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+          flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HisabPro-debug
+          path: hisabpro/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+  calculator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: mvn -B -Dtest=QuoteCalculatorTest test
