@@ -31,7 +31,9 @@ public class ConstructionController {
  private final ConstructionContractRepository contracts;
  private final ConstructionPaymentRepository payments;
 
- public record ProjectInput(@NotBlank @Size(max=200) String name,@NotNull @Pattern(regexp="MAD|EUR") String currency) {}
+ public record ProjectInput(@NotBlank @Size(max=200) String name,@NotNull @Pattern(regexp="MAD|EUR") String currency, ConstructionProject.Kind kind) {
+  public ProjectInput(String name, String currency) { this(name, currency, null); }
+ }
  private final ConstructionAccountRepository accounts;
  private final ConstructionAttachmentRepository attachments;
  private final ConstructionAttachmentStorage attachmentStorage;
@@ -131,7 +133,7 @@ public class ConstructionController {
  public enum ShareAccess { VIEW, EDIT, REMOVE }
  public record ShareInput(@NotBlank @Size(max=40) String username, @NotNull ShareAccess access) {}
  public record ShareView(String username, ConstructionProject.Access access) {}
- public record ProjectView(Long id,String name,String currency,String access) {}
+ public record ProjectView(Long id,String name,String currency,String access,ConstructionProject.Kind kind) {}
  public record ProjectUpdate(@NotBlank @Size(max=200) String name) {}
  public record ContractorInput(@NotBlank @Size(max=200) String name,@Size(max=40) String phone,@Size(max=100) String trade) {}
  public record ContractorView(Long id,String name,String phone,String trade) {}
@@ -158,7 +160,7 @@ public class ConstructionController {
  }
  private ProjectView view(ConstructionProject p, Long userId) {
   String access = p.getOwner().getId().equals(userId) ? "OWNER" : p.getMembers().get(userId).name();
-  return new ProjectView(p.getId(), p.getName(), p.getCurrency(), access);
+  return new ProjectView(p.getId(), p.getName(), p.getCurrency(), access, p.effectiveKind());
  }
  @GetMapping("/{id}/shares")
  public List<ShareView> shares(@AuthenticationPrincipal User principal,@PathVariable Long id) {
@@ -187,7 +189,7 @@ public class ConstructionController {
  @GetMapping public List<ProjectView> list(@AuthenticationPrincipal User principal){Long userId=owner(principal).getId();return projects.findVisible(userId).stream().map(p->view(p,userId)).toList();}
  @PostMapping @ResponseStatus(HttpStatus.CREATED)
  public ProjectView create(@AuthenticationPrincipal User principal,@Valid @RequestBody ProjectInput input){
-  var p=new ConstructionProject();p.setOwner(owner(principal));p.setName(input.name().trim());p.setCurrency(input.currency());return view(projects.save(p),p.getOwner().getId());
+  var p=new ConstructionProject();p.setOwner(owner(principal));p.setName(input.name().trim());p.setCurrency(input.currency());p.setKind(input.kind());return view(projects.save(p),p.getOwner().getId());
  }
  @PutMapping("/{id}")
  public ProjectView updateProject(@AuthenticationPrincipal User principal,@PathVariable Long id,@Valid @RequestBody ProjectUpdate input){
