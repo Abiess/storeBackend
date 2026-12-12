@@ -9,6 +9,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   shared_preferences: ^2.5.3
+  path_provider: ^2.1.5
   image_picker: ^1.1.2
   pdf: ^3.11.3
   printing: ^5.14.2

@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'catalog.dart';
+import 'archive.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -121,7 +122,7 @@ class _Home extends State<HisabPro> {
   String get totalLabel => t('Total','المجموع');
   String get clientLabel => t('Client','الزبون');
 
-  Future<void> share() async {
+  Future<void> share({bool archive = false}) async {
     try {
       final font = pw.Font.ttf(await rootBundle.load('assets/DejaVuSans.ttf'));
       final pdf = pw.Document();
@@ -154,9 +155,15 @@ class _Home extends State<HisabPro> {
           pw.Divider(),
           pw.Text('$totalLabel   $total', style: pw.TextStyle(fontSize: 18)),
         ]));
-      await Printing.sharePdf(bytes: await pdf.save(), filename: 'Devis-$date.pdf');
+      final bytes = await pdf.save();
+      if (archive) {
+        await (await LocalArchive.open()).save(client[0], lines.fold<int>(0, (a,b) => a + sum(b)), bytes);
+        alert(t('PDF enregistré dans l’historique', 'تم حفظ الملف في السجل'));
+      } else {
+        await Printing.sharePdf(bytes: bytes, filename: 'Devis-$date.pdf');
+      }
     } catch (_) {
-      alert(t('Impossible de partager le PDF','تعذرت مشاركة الملف'));
+      alert(t('Erreur PDF','خطأ في الملف'));
     }
   }
 
@@ -204,6 +211,10 @@ class _Home extends State<HisabPro> {
           child: Text(t('Compléter le profil entreprise','أكمل بيانات الشركة'))),
         FilledButton.icon(onPressed: company != null && data['client'] != null && lines.isNotEmpty ? share : null,
           icon: const Icon(Icons.share), label: Text(t('Partager le PDF','مشاركة PDF'))),
+        OutlinedButton.icon(
+          onPressed: company != null && data['client'] != null && lines.isNotEmpty
+              ? () => share(archive: true) : null,
+          icon: const Icon(Icons.save_outlined), label: Text(t('Archiver le PDF','حفظ في السجل'))),
         if (lines.isNotEmpty) TextButton(onPressed: () async {
           final ok = await showDialog<bool>(context: ctx, builder: (d) => AlertDialog(
             title: Text(t('Effacer le devis actuel ?','مسح عرض السعر الحالي؟')),
@@ -248,6 +259,9 @@ class _Home extends State<HisabPro> {
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: ThemeData(colorSchemeSeed: const Color(0xff006857), useMaterial3: true),
     home: Scaffold(appBar: AppBar(title: const Text('HisabPro'), actions: [
+      Builder(builder: (ctx) => IconButton(icon: const Icon(Icons.history),
+        tooltip: t('Historique','السجل'),
+        onPressed: () => Navigator.push(ctx, MaterialPageRoute(builder: (_) => ArchivePage(ar))))),
       TextButton(onPressed: () { data['ar'] = !ar; save(); }, child: Text(ar ? 'FR' : 'العربية')),
     ]), body: Builder(builder: body),
     bottomNavigationBar: NavigationBar(selectedIndex: page,
