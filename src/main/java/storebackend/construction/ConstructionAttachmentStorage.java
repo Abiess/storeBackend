@@ -44,7 +44,11 @@ public class ConstructionAttachmentStorage {
    file.setContent(new byte[0]);
    return legacy;
   }
-  try (var stream = minio.getFileFromPrivateBucket(file.getObjectKey())) {
+  return readObject(file.getObjectKey());
+ }
+
+ byte[] readObject(String key) {
+  try (var stream = minio.getFileFromPrivateBucket(key)) {
    byte[] bytes = stream.readNBytes(5 * 1024 * 1024 + 1);
    if (bytes.length > 5 * 1024 * 1024) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
    return bytes;
