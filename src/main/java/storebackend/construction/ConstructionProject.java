@@ -20,6 +20,14 @@ public class ConstructionProject {
  private Map<Long, Access> members = new HashMap<>();
 
  public enum Access { VIEW, EDIT }
+ public enum Kind { CONSTRUCTION, EXPENSE }
+
+ // Existing rows have no kind and are treated as construction projects.
+ @Enumerated(EnumType.STRING)
+ @Column(name="project_kind", length=16, updatable=false)
+ private Kind kind;
+
+ public Kind effectiveKind() { return kind == null ? Kind.CONSTRUCTION : kind; }
 
  @Column(nullable=false,length=3,updatable=false) private String currency="MAD";
 }
