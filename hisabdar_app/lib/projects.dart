@@ -117,6 +117,8 @@ mixin _RemotePage<T extends StatefulWidget, D> on State<T> {
   );
 }
 
+bool _isExpense(Json project) => project['kind'] == 'EXPENSE';
+
 class _ProjectsPageState extends State<ProjectsPage>
     with _RemotePage<ProjectsPage, List<Json>> {
   @override
@@ -128,10 +130,21 @@ class _ProjectsPageState extends State<ProjectsPage>
   Future<void> _project([Json? project]) async {
     final changed = await edit(
       context,
-      title: 'project',
+      title: project == null
+          ? 'projectEntry'
+          : (_isExpense(project) ? 'expenseProject' : 'project'),
       expire: expire,
       fields: [
         Field('name', value: project?['name'], max: 200),
+        if (project == null)
+          Field(
+            'kind',
+            value: 'CONSTRUCTION',
+            options: {
+              'CONSTRUCTION': context.t('project'),
+              'EXPENSE': context.t('expenseProject'),
+            },
+          ),
         if (project == null)
           const Field(
             'currency',
@@ -226,12 +239,14 @@ class _ProjectsPageState extends State<ProjectsPage>
     ),
     body: content(
       (projects) => list([
-        _SectionTitle(context.t('projects')),
-        if (projects.isEmpty) _Empty(context.t('emptyProjects')),
-        for (final project in projects)
-          Card(
+        for (final expense in [false, true]) ...[
+          _SectionTitle(context.t(expense ? 'expenseProjects' : 'projects')),
+          if (!projects.any((project) => _isExpense(project) == expense))
+            _Empty(context.t(expense ? 'emptyExpenseProjects' : 'emptyProjects')),
+          for (final project in projects.where((p) => _isExpense(p) == expense))
+            Card(
             child: ListTile(
-              leading: const Icon(Icons.home_work_outlined),
+              leading: Icon(expense ? Icons.receipt_long_outlined : Icons.home_work_outlined),
               title: Text(project['name'] as String),
               subtitle: Text(project['currency'] as String),
               trailing: project['access'] == 'VIEW'
@@ -248,12 +263,13 @@ class _ProjectsPageState extends State<ProjectsPage>
               ),
             ),
           ),
+        ],
       ]),
     ),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _project,
       icon: const Icon(Icons.add),
-      label: Text(context.t('project')),
+      label: Text(context.t('projectEntry')),
     ),
   );
 }
@@ -287,6 +303,10 @@ typedef _ProjectData = ({List<Json> contractors, List<Json> contracts});
 class _ProjectPageState extends State<_ProjectPage>
     with _RemotePage<_ProjectPage, _ProjectData> {
   bool get _canEdit => widget.project['access'] != 'VIEW';
+  bool get _expense => _isExpense(widget.project);
+  String get _provider => _expense ? 'expenseProvider' : 'contractor';
+  String get _items => _expense ? 'expenseItems' : 'contracts';
+  String get _emptyItems => _expense ? 'emptyExpenseItems' : 'emptyContracts';
 
   int _tab = 0;
   bool _exporting = false;
@@ -316,11 +336,11 @@ class _ProjectPageState extends State<_ProjectPage>
         for (final key in [
           'projectReport',
           'reportDate',
-          'contracts',
-          'emptyContracts',
           ..._balanceKeys,
         ])
           key: context.t(key),
+        'contracts': context.t(_items),
+        'emptyContracts': context.t(_emptyItems),
       };
       final totals = {
         for (final key in _balanceKeys)
@@ -386,11 +406,12 @@ class _ProjectPageState extends State<_ProjectPage>
   Future<void> _contractor([Json? item]) async {
     final changed = await edit(
       context,
-      title: 'contractor',
+      title: _provider,
       expire: expire,
       fields: [
         Field('name', value: item?['name'], max: 200),
-        Field('trade', value: item?['trade'], max: 100, optional: true),
+        if (!_expense)
+          Field('trade', value: item?['trade'], max: 100, optional: true),
         Field(
           'phone',
           value: item?['phone'],
@@ -414,18 +435,18 @@ class _ProjectPageState extends State<_ProjectPage>
     if (contractors.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(context.t('needContractor'))));
+      ).showSnackBar(SnackBar(content: Text(context.t(_expense ? 'needExpenseProvider' : 'needContractor'))));
       return;
     }
     final changed = await edit(
       context,
-      title: 'contract',
+      title: _expense ? 'expenseItem' : 'contract',
       expire: expire,
       fields: [
         Field('title', value: item?['title'], max: 200),
         Field(
           'contractorId',
-          label: 'contractor',
+          label: _provider,
           value:
               item?['contractorId'] ??
               (contractors.length == 1 ? contractors.first['id'] : null),
@@ -600,11 +621,11 @@ class _ProjectPageState extends State<_ProjectPage>
       destinations: [
         NavigationDestination(
           icon: const Icon(Icons.description_outlined),
-          label: context.t('contracts'),
+          label: context.t(_items),
         ),
         NavigationDestination(
           icon: const Icon(Icons.groups_outlined),
-          label: context.t('contractors'),
+          label: context.t(_expense ? 'expenseProviders' : 'contractors'),
         ),
       ],
     ),
@@ -617,7 +638,7 @@ class _ProjectPageState extends State<_ProjectPage>
             context.t('contractors'),
             add: _canEdit ? _contractor : null,
           ),
-          if (contractors.isEmpty) _Empty(context.t('emptyContractors')),
+          if (contractors.isEmpty) _Empty(context.t(_expense ? 'emptyExpenseProviders' : 'emptyContractors')),
           for (final person in contractors)
             Card(
               child: ListTile(
@@ -651,10 +672,10 @@ class _ProjectPageState extends State<_ProjectPage>
               ),
           }),
         _SectionTitle(
-          context.t('contracts'),
+          context.t(_items),
           add: _canEdit ? () => _contract(contractors) : null,
         ),
-        if (contracts.isEmpty) _Empty(context.t('emptyContracts')),
+        if (contracts.isEmpty) _Empty(context.t(_emptyItems)),
         for (final contract in contracts) _contractTile(contract, contractors),
       ]);
     }),
