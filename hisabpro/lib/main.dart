@@ -8,6 +8,7 @@ import 'document.dart';
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'catalog.dart';
+import 'catalog_items.dart';
 import 'archive.dart';
 import 'dashboard.dart';
 
@@ -246,7 +247,122 @@ class _Home extends State<HisabPro> {
     }
   }
 
+  Map get ownItems => data.putIfAbsent('catalogItems', () => {});
+  List get favorites => data.putIfAbsent('favorites', () => []);
+  int filter = -1;
+  final query = TextEditingController();
+
+  @override
+  void dispose() {
+    query.dispose();
+    super.dispose();
+  }
+
+  Future<void> editItem(BuildContext ctx, [String? id]) async {
+    final item = await itemDialog(ctx,ar,old:ownItems[id],initialGroup:filter >= 0 ? filter : null);
+    if (item == null || !mounted) return;
+    final key = id ?? 'own-${DateTime.now().microsecondsSinceEpoch}';
+    ownItems[key] = item;
+    query.clear();
+    search = '';
+    filter = -3;
+    await save();
+  }
+
+  Future<void> removeItem(BuildContext ctx, String id) async {
+    final ok = await showDialog<bool>(context:ctx,builder:(d) => AlertDialog(
+      title:Text(t('Retirer du catalogue ?','حذف من الدليل؟')),
+      content:Text(ownItems[id]['name']),
+      actions:[
+        TextButton(onPressed:() => Navigator.pop(d),child:Text(t('Annuler','إلغاء'))),
+        FilledButton(onPressed:() => Navigator.pop(d,true),child:Text(t('Retirer','حذف'))),
+      ]));
+    if (ok != true || !mounted) return;
+    favorites.remove(id);
+    ownItems.remove(id);
+    await save();
+  }
+
+  Future<void> addOwn(BuildContext ctx, Map item) async {
+    final v = await form(ctx,item['name'],[t('Quantité','الكمية') + ' (${item["unit"]})',priceLabel],
+      ['1',decimal(item['price'])],numbers:true);
+    if (v == null || !mounted) return;
+    lines.add(copyToQuote(item,hundredths(v.first)!,hundredths(v.last)!));
+    alert(t('Ajouté au devis','تمت الإضافة إلى عرض السعر'));
+    await save();
+  }
+
+  Widget catalogue(BuildContext ctx) {
+    final filters = {
+      -1:t('Tous','الكل'), -2:t('Favoris','المفضلة'), -3:t('Mes articles','عناصري'),
+      for (var i = 0; i < groups.length; i++) i:groups[i][ar ? 1 : 0],
+    };
+    final keys = <String>[...ownItems.keys.cast<String>().toList().reversed,
+      for (var i = 0; i < catalog.length; i++) '$i'].where((key) {
+        final i = int.tryParse(key);
+        if (filter == -2 && !favorites.contains(key)) return false;
+        if (filter == -3 && i != null) return false;
+        final item = ownItems[key];
+        if (filter >= 0 && (i == null ? item['group'] : categoryOf(i)) != filter) return false;
+        final searchable = i == null ? '${item["name"]} ${item["unit"]}' : catalog[i].join(' ');
+        return searchable.toLowerCase().contains(search);
+      }).toList();
+    return ListView.builder(padding:const EdgeInsets.all(14),
+      itemCount: keys.length + 1,itemBuilder:(context,index) {
+        if (index == 0) return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          FilledButton.icon(onPressed:() => editItem(ctx),icon:const Icon(Icons.add),
+            label:Text(t('Ajouter au catalogue','إضافة إلى الدليل'))),
+          const SizedBox(height:10),
+          TextField(controller:query,decoration: InputDecoration(prefixIcon:const Icon(Icons.search),
+            hintText:t('Rechercher','بحث'),suffixIcon:search.isEmpty ? null : IconButton(
+              onPressed:(){query.clear();setState(() => search = '');},icon:const Icon(Icons.clear))),
+            onChanged:(v) => setState(() => search = v.trim().toLowerCase())),
+          SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
+            for (final entry in filters.entries)
+              Padding(padding:const EdgeInsetsDirectional.only(end:6),
+                child:ChoiceChip(label:Text(entry.value),selected:filter == entry.key,
+                  onSelected:(_) => setState(() => filter = entry.key))),
+          ])),
+          if (keys.isEmpty) Padding(padding:const EdgeInsets.all(18),
+            child:Text(filter == -2 && favorites.isEmpty
+              ? t('Touchez une étoile pour ajouter un favori.','اضغط على النجمة لإضافة عنصر إلى المفضلة.')
+              : t('Aucun résultat','لا توجد نتائج'))),
+        ]);
+        final key = keys[index - 1];
+        final i = int.tryParse(key);
+        final own = ownItems[key];
+        final favorite = favorites.contains(key);
+        final price = i == null ? own['price'] : prices[key];
+        final measure = i == null ? own['unit'] : unit(i);
+        return Card(child:ListTile(
+          contentPadding:EdgeInsets.zero,horizontalTitleGap:4,
+          leading:IconButton(tooltip:t('Favori','مفضل'),
+            icon:Icon(favorite ? Icons.star : Icons.star_border,
+              color:favorite ? const Color(0xffa65e00) : navy),
+            onPressed:(){
+              if (favorite) { favorites.remove(key); } else { favorites.add(key); }
+              save();
+            }),
+          title:Text(i == null ? own['name'] : name(i)),
+          subtitle:Text(price == null ? t('Définir le prix','تحديد الثمن') : '${decimal(price)} MAD / $measure'),
+          onTap:() async {
+            if (i == null) { await editItem(ctx,key); return; }
+            final v = await form(ctx,name(i),[priceLabel],[price == null ? '' : decimal(price)],numbers:true);
+            if (v != null && mounted) { prices[key] = hundredths(v.first); save(); }
+          },
+          trailing:Row(mainAxisSize:MainAxisSize.min,children:[
+            if (i == null) IconButton(tooltip:t('Retirer','حذف'),icon:const Icon(Icons.delete_outline),
+              onPressed:() => removeItem(ctx,key)),
+            IconButton(tooltip:t('Ajouter au devis','إضافة للعرض'),
+              icon:const Icon(Icons.add_circle_outline),
+              onPressed:() => i == null ? addOwn(ctx,own) : editLine(ctx,i)),
+          ]),
+        ));
+      });
+  }
+
   Widget body(BuildContext ctx) {
+    if (page == 1) return catalogue(ctx);
     if (page == -1) {
       return Dashboard(ar: ar, entries: history ??= widget.readHistory?.call() ?? loadHistory(),
         statuses: statuses, clients: clients, draft: lines.isEmpty ? null : total,
@@ -309,18 +425,6 @@ class _Home extends State<HisabPro> {
             ]));
           if (ok == true && mounted) { clearQuote(data); save(); }
         }, child: Text(t('Nouveau devis','عرض سعر جديد'))),
-      ] else if (page == 1) ...[
-        TextField(decoration: InputDecoration(prefixIcon: const Icon(Icons.search),
-          hintText: t('Rechercher','بحث')), onChanged: (v) => setState(() => search = v.trim().toLowerCase())),
-        for (var i = 0; i < catalog.length; i++)
-          if (catalog[i].join(' ').toLowerCase().contains(search))
-            ListTile(title: Text(name(i)), onTap: () async {
-              final v = await form(ctx, name(i), [priceLabel],
-                [prices['$i'] == null ? '' : decimal(prices['$i'])], numbers: true);
-              if (v != null && mounted) { prices['$i'] = hundredths(v.first); save(); }
-            }, subtitle: Text(prices['$i'] == null ? t('Définir le prix','تحديد الثمن') :
-              '${decimal(prices['$i'])} MAD / ${unit(i)}'),
-              trailing: IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: () => editLine(ctx,i))),
       ] else if (page == 2) ...[
         FilledButton(onPressed: () => contact(ctx), child: Text(t('Nouveau client','زبون جديد'))),
         for (var i = 0; i < clients.length; i++)
@@ -392,7 +496,7 @@ class _Home extends State<HisabPro> {
       TextButton(style: TextButton.styleFrom(foregroundColor: Colors.white), onPressed: () { data['ar'] = !ar; save(); }, child: Text(ar ? 'FR' : 'العربية')),
     ]), body: Builder(builder: body),
     bottomNavigationBar: NavigationBar(selectedIndex: page + 1,
-      onDestinationSelected: (i) => setState(() { if (page != i - 1) search = ''; page = i - 1; }),
+      onDestinationSelected: (i) => setState(() { if (page != i - 1) { search = ''; query.clear(); } page = i - 1; }),
       destinations: [
         NavigationDestination(icon: const Icon(Icons.home_outlined), label: t('Accueil','الرئيسية')),
         NavigationDestination(icon: const Icon(Icons.description_outlined), label: quote),
