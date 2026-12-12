@@ -151,4 +151,21 @@ class ConstructionAccessTest {
       () -> controller.deletePayment(owner, 3L, 4L, 5L)).getStatusCode());
   verify(payments, never()).delete(any());
  }
+ @Test void expenseProjectsKeepTheirKindAndOlderProjectsDefaultToConstruction() {
+  var projects = mock(ConstructionProjectRepository.class);
+  var user = mock(User.class);
+  when(user.getId()).thenReturn(1L);
+  when(projects.save(any(ConstructionProject.class))).thenAnswer(invocation -> invocation.getArgument(0));
+  var controller = new ConstructionController(projects, mock(ConstructionContractorRepository.class),
+      mock(ConstructionContractRepository.class), mock(ConstructionPaymentRepository.class),
+      mock(ConstructionAccountRepository.class), mock(ConstructionAttachmentRepository.class),
+      mock(ConstructionAttachmentStorage.class));
+
+  var expense = controller.create(user, new ConstructionController.ProjectInput(
+      "Versicherung", "MAD", ConstructionProject.Kind.EXPENSE));
+  assertEquals(ConstructionProject.Kind.EXPENSE, expense.kind());
+  assertEquals("OWNER", expense.access());
+  assertEquals(ConstructionProject.Kind.CONSTRUCTION,
+      controller.create(user, new ConstructionController.ProjectInput("Hausbau", "EUR")).kind());
+ }
 }
