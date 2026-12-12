@@ -6,6 +6,7 @@ import 'api.dart';
 import 'attachments.dart';
 import 'editor.dart';
 import 'project_report.dart';
+import 'recurring_contracts.dart';
 import 'strings.dart';
 import 'trades.dart';
 
@@ -202,6 +203,13 @@ class _ProjectsPageState extends State<ProjectsPage>
     appBar: AppBar(
       title: const Text('Al-Konnache'),
       actions: [
+        IconButton(
+          tooltip: recurringText(context, 'contracts'),
+          icon: const Icon(Icons.receipt_long_outlined),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => RecurringContractsPage(api: widget.api, expire: expire),
+          )),
+        ),
         LanguageMenu(widget.language),
         PopupMenuButton<String>(
           onSelected: (value) {
