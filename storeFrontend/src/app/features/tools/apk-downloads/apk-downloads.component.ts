@@ -60,6 +60,7 @@ export class ApkDownloadsComponent {
     { name: 'Shop (Flutter)', description: 'Vorschau der Kunden-Shop-App', releaseTag: 'apk-flutter-latest', fileName: 'shop-preview-debug.apk' },
     { name: 'Shop Marrakesch', description: 'Kunden-Shop-App mit Marrakesch als Startshop', releaseTag: 'apk-flutter-latest', fileName: 'shop-marrakesch-debug.apk' },
     { name: 'HisabDar', description: 'Bauprojekte, Handwerker, Verträge und Teilzahlungen verwalten', releaseTag: 'apk-hisabdar-latest', fileName: 'hisabdar-debug.apk' },
+    { name: 'HisabPro', description: 'Angebote für Elektriker in MAD erstellen und als PDF teilen', releaseTag: 'apk-hisabpro-latest', fileName: 'hisabpro-debug.apk' },
     { name: 'markt.ma (Capacitor)', description: 'Android-Testversion der markt.ma-Webplattform', releaseTag: 'apk-capacitor-latest', fileName: 'markt-ma-debug.apk' }
   ];
 
