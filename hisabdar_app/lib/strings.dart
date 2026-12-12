@@ -4,6 +4,18 @@ import 'package:intl/intl.dart';
 const locales = [Locale('de'), Locale('fr'), Locale('ar')];
 
 const _messages = <String, (String, String, String)>{
+  'projectEntry': ('Eintrag', 'Entrée', 'عنصر'),
+  'kind': ('Typ', 'Type', 'النوع'),
+  'expenseProject': ('Ausgabenprojekt', 'Projet de dépenses', 'مشروع مصاريف'),
+  'expenseProjects': ('Ausgabenprojekte', 'Projets de dépenses', 'مشاريع المصاريف'),
+  'emptyExpenseProjects': ('Noch keine Ausgabenprojekte', 'Aucun projet de dépenses', 'لا توجد مشاريع مصاريف بعد'),
+  'expenseItem': ('Ausgabe', 'Dépense', 'مصروف'),
+  'expenseItems': ('Ausgaben', 'Dépenses', 'المصاريف'),
+  'emptyExpenseItems': ('Noch keine Ausgaben', 'Aucune dépense', 'لا توجد مصاريف بعد'),
+  'expenseProvider': ('Anbieter', 'Fournisseur', 'مزود الخدمة'),
+  'expenseProviders': ('Anbieter', 'Fournisseurs', 'مزودو الخدمات'),
+  'emptyExpenseProviders': ('Noch keine Anbieter', 'Aucun fournisseur', 'لا يوجد مزودو خدمات بعد'),
+  'needExpenseProvider': ('Lege zuerst einen Anbieter an.', 'Ajoutez d’abord un fournisseur.', 'أضف مزود الخدمة أولاً.'),
   'projects': ('Bauprojekte', 'Projets de construction', 'مشاريع البناء'),
   'emptyProjects': (
     'Noch keine Bauprojekte',
