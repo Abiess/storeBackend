@@ -259,6 +259,8 @@ class _Home extends State<HisabPro> {
     final company = data['company'];
     return ListView(padding: const EdgeInsets.all(16), children: [
       if (page == 0) ...[
+        Padding(padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Text('$totalLabel  $total', style: Theme.of(ctx).textTheme.headlineSmall)),
         if (data['number'] != null) Text(data['number'],style: Theme.of(ctx).textTheme.titleLarge),
         DropdownButtonFormField<int>(
           key: ValueKey(data['client']),
@@ -290,8 +292,6 @@ class _Home extends State<HisabPro> {
               Row(children: [Expanded(child:Text(item.$1)),
                 Text('${item.$2 < 0 ? "-" : ""}${decimal(item.$2.abs())} MAD',textDirection:TextDirection.ltr)]),
           ]))),
-        Padding(padding: const EdgeInsets.symmetric(vertical: 22),
-          child: Text('$totalLabel  $total', style: Theme.of(ctx).textTheme.headlineSmall)),
         if (company == null) TextButton(onPressed: () => contact(ctx, company: true),
           child: Text(t('Compléter le profil entreprise','أكمل بيانات الشركة'))),
         FilledButton.icon(onPressed: !busy && company != null && data['client'] != null && lines.isNotEmpty ? share : null,
