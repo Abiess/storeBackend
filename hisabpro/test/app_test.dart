@@ -23,7 +23,7 @@ void main() {
   testWidgets('Quote and RTL switch', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    await tester.pumpWidget(HisabPro(prefs));
+    await tester.pumpWidget(HisabPro(prefs, readHistory: () async => []));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.bolt));
     await tester.pumpAndSettle();

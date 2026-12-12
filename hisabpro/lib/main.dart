@@ -18,7 +18,8 @@ Future<void> main() async {
 
 class HisabPro extends StatefulWidget {
   final SharedPreferences prefs;
-  const HisabPro(this.prefs, {super.key});
+  final Future<List<Entry>> Function()? readHistory;
+  const HisabPro(this.prefs, {super.key, this.readHistory});
   @override
   State<HisabPro> createState() => _Home();
 }
@@ -192,7 +193,7 @@ class _Home extends State<HisabPro> {
 
   Widget body(BuildContext ctx) {
     if (page == -1) {
-      return Dashboard(ar: ar, entries: history ??= loadHistory(),
+      return Dashboard(ar: ar, entries: history ??= widget.readHistory?.call() ?? loadHistory(),
         statuses: statuses, clients: clients, draft: lines.isEmpty ? null : total,
         compose: () => setState(() => page = 0),
         retry: () => setState(() => history = null),
