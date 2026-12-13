@@ -115,7 +115,7 @@ public class ConstructionController {
   if (paymentId != null) payments.findByIdAndContract_Id(paymentId, contractId).orElseThrow(this::missing);
  }
 
- private static String attachmentMediaType(byte[] content) {
+ static String attachmentMediaType(byte[] content) {
   if (startsWith(content, '%', 'P', 'D', 'F', '-')) return MediaType.APPLICATION_PDF_VALUE;
   if (startsWith(content, 0xff, 0xd8, 0xff)) return MediaType.IMAGE_JPEG_VALUE;
   if (startsWith(content, 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a)) return MediaType.IMAGE_PNG_VALUE;

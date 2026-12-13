@@ -16,6 +16,8 @@ class AttachmentsPage extends StatefulWidget {
     required this.paymentId,
     required this.canEdit,
     required this.expire,
+    this.title,
+    this.addOnOpen = false,
   });
 
   final ConstructionApi api;
@@ -23,6 +25,8 @@ class AttachmentsPage extends StatefulWidget {
   final int? paymentId;
   final bool canEdit;
   final VoidCallback expire;
+  final String? title;
+  final bool addOnOpen;
 
   @override
   State<AttachmentsPage> createState() => _AttachmentsPageState();
@@ -31,6 +35,16 @@ class AttachmentsPage extends StatefulWidget {
 class _AttachmentsPageState extends State<AttachmentsPage> {
   late Future<List<Json>> _files = _load();
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.addOnOpen && widget.canEdit) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showAddOptions();
+      });
+    }
+  }
 
   String _path([int? id]) => Uri(
     path: id == null ? widget.path : '${widget.path}/$id',
@@ -207,7 +221,7 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(
-        context.t(
+        widget.title ?? context.t(
           widget.paymentId == null
               ? 'contractAttachments'
               : 'paymentAttachments',
