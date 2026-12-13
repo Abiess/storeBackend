@@ -15,7 +15,7 @@ Future<void> main() async {
   try {
     saved = await preferences.getString('hisabdar.language');
   } on Exception {
-    // The device locale is used when preferences are unavailable.
+    // Keep the French default when preferences are unavailable.
   }
   runApp(
     HisabDar(
@@ -42,7 +42,7 @@ class HisabDar extends StatefulWidget {
 class _HisabDarState extends State<HisabDar> {
   final _navigator = GlobalKey<NavigatorState>();
   late final _api = widget.api ?? ConstructionApi();
-  late Locale? _locale = widget.initialLocale;
+  late Locale _locale = widget.initialLocale ?? const Locale('fr');
   bool _signedIn = false;
   bool _canProvision = false;
   bool _expired = false;

@@ -73,6 +73,30 @@ Future<void> login(
 }
 
 void main() {
+  testWidgets('First launch is French even on a German device', (tester) async {
+    tester.binding.platformDispatcher.localeTestValue = const Locale('de');
+    addTearDown(tester.binding.platformDispatcher.clearLocaleTestValue);
+    Locale? saved;
+    await tester.pumpWidget(
+      HisabDar(
+        api: FakeConstructionApi(),
+        saveLocale: (locale) async {
+          saved = locale;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Se connecter'), findsOneWidget);
+    await tester.tap(find.byTooltip('Langue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Deutsch'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Anmelden'), findsOneWidget);
+    expect(saved, const Locale('de'));
+  });
+
   test('French project actions use natural labels', () {
     expect(translated('addProjectEntry', 'fr'), 'Ajouter');
     expect(translated('projectEntry', 'fr'), 'Nouveau projet');
