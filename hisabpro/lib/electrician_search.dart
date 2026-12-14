@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'artisan_registration.dart';
+
 enum ElectricalJob { newBuild, renovation, repair }
 
 typedef DemoElectrician = ({
@@ -64,6 +66,13 @@ class _ElectricianSearchState extends State<ElectricianSearch> {
           style: Theme.of(context).textTheme.titleLarge),
         Text(t('Les profils et disponibilités sont fictifs. Aucun contact ni envoi de demande.',
           'الملفات والمواعيد خيالية. لا يمكن التواصل أو إرسال طلب.')),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.push(context, MaterialPageRoute<void>(
+            builder: (_) => ArtisanRegistration(ar: widget.ar))),
+          icon: const Icon(Icons.person_add_outlined),
+          label: Text(t('Je suis artisan', 'أنا حرفي')),
+        ),
         const SizedBox(height: 16),
         DropdownButtonFormField<ElectricalJob>(
           initialValue: job, isExpanded: true,
