@@ -1,13 +1,13 @@
 FICHE GOOGLE PLAY — FRANÇAIS
 
-Nom : Devis Atlas
+Nom : Bau | باو
 Catégorie proposée : Professionnel
 
 Description courte (limite Google Play : 80 caractères) :
-Créez vos devis en MAD et partagez-les en PDF avec vos clients.
+Artisans, travaux et devis
 
 Description complète :
-Devis Atlas aide les artisans et les électriciens au Maroc à préparer leurs devis depuis leur téléphone. Ajoutez votre client, choisissez vos fournitures et vos prestations, puis ajustez vos quantités et vos prix. Les montants sont calculés en dirhams marocains (MAD).
+Bau | باو accompagne les artisans au Maroc dans le suivi de leurs clients, de leur matériel et de leurs offres de travaux. Ajoutez votre client, choisissez vos fournitures et vos prestations, puis ajustez vos quantités et vos prix. Les montants sont calculés en dirhams marocains (MAD).
 
 • Créez et retrouvez vos fiches clients.
 • Modifiez les quantités et les prix du catalogue selon votre chantier.
@@ -17,7 +17,8 @@ Devis Atlas aide les artisans et les électriciens au Maroc à préparer leurs d
 • Utilisez l’application en français ou en arabe.
 
 À finaliser dans Play Console :
-- Identité réelle de l’éditeur, e-mail d’assistance et page de confidentialité propre à Devis Atlas.
+- La recherche d’électriciens à Casablanca est une démo : les profils et les disponibilités sont fictifs. Aucun contact ni envoi de demande.
+- Identité réelle de l’éditeur, e-mail d’assistance et page de confidentialité propre à Bau | باو.
 - Déclaration de sécurité des données à vérifier sur la version réellement distribuée.
-- Bundle Android signé avec une clé d’importation dédiée à Devis Atlas ; conserver l’identifiant d’application existant ma.markt.hisabpro.
+- Bundle Android signé avec une clé d’importation dédiée à Bau | باو ; conserver l’identifiant d’application existant ma.markt.hisabpro.
 - Vérifier les conditions du test fermé pour ce compte avant de demander l’accès à la production.

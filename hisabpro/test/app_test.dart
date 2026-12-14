@@ -41,7 +41,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('العربية'));
     await tester.pumpAndSettle();
-    expect(Directionality.of(tester.element(find.text('Devis Atlas'))), TextDirection.rtl);
+    expect(Directionality.of(tester.element(find.text('Bau | باو'))), TextDirection.rtl);
     expect(find.text('المجموع  12.50 MAD'), findsOneWidget);
   });
 }

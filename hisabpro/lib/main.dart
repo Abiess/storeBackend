@@ -443,7 +443,7 @@ class _Home extends State<HisabPro> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Devis Atlas',
+    title: 'Bau | باو',
     debugShowCheckedModeBanner: false, scaffoldMessengerKey: messenger,
     locale: Locale(ar ? 'ar' : 'fr'),
     supportedLocales: const [Locale('fr'), Locale('ar')],
@@ -491,7 +491,7 @@ class _Home extends State<HisabPro> {
         ),
       ),
     ),
-    home: Scaffold(appBar: AppBar(title: const Text('Devis Atlas'),
+    home: Scaffold(appBar: AppBar(title: const Text('Bau | باو'),
       leading: Builder(builder: (ctx) => IconButton(
         icon: const Icon(Icons.person_search_outlined),
         tooltip: t('Trouver un électricien', 'البحث عن كهربائي'),
