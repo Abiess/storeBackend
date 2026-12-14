@@ -32,11 +32,13 @@ void main() {
   });
 
   testWidgets('registration respects Arabic direction and labels', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Directionality(
-      textDirection: TextDirection.rtl, child: ElectricianSearch(ar: true))));
+    await tester.pumpWidget(MaterialApp(
+      builder: (_, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+      home: const ElectricianSearch(ar: true)));
     await tester.tap(find.text('أنا حرفي'));
     await tester.pumpAndSettle();
     final title = find.text('الدار البيضاء، تسجيل تجريبي');
     expect(title, findsOneWidget);
+    expect(Directionality.of(tester.element(title)), TextDirection.rtl);
   });
 }
