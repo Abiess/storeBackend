@@ -31,7 +31,43 @@ class _ArtisanRegistrationState extends State<ArtisanRegistration> {
       setState(() => error = t('Serveur de test non configuré.', 'خادم الاختبار غير مضبوط.'));
       return;
     }
-    if (send && phone.text.trim().isEmpty || !send && !RegExp(r'^[0-9]{6}
+    final input = send ? phone.text.trim() : code.text.trim();
+    if (send ? input.isEmpty : input.length != 6 || input.contains(RegExp('[^0-9]'))) {
+      setState(() => error = t('Vérifiez votre saisie.', 'تحقق من البيانات المدخلة.'));
+      return;
+    }
+    setState(() { busy = true; error = null; });
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final action = send ? 'send' : 'check';
+      final uri = Uri.https(pilotHost, '/api/public/bau/whatsapp-verification/$action');
+      final req = await client.postUrl(uri);
+      req.followRedirects = false;
+      req.headers.contentType = ContentType.json;
+      req.write(jsonEncode(send ? {'phone': input, 'language': widget.ar ? 'ar' : 'fr'}
+        : {'challenge': challenge, 'code': input}));
+      final res = await req.close().timeout(const Duration(seconds: 15));
+      final body = await utf8.decoder.bind(res).join().timeout(const Duration(seconds: 10));
+      if (!mounted) return;
+      if (send && res.statusCode == 200) {
+        final id = (jsonDecode(body) as Map)['challenge'] as String;
+        setState(() { challenge = id; code.clear(); });
+      } else if (!send && res.statusCode == 204) {
+        setState(() { phoneSimulated = true; phone.clear(); code.clear(); });
+      } else {
+        setState(() => error = send
+          ? t('Code non envoyé. Vérifiez le numéro de test ou réessayez plus tard.', 'لم يُرسل الرمز. تحقق من رقم الاختبار أو حاول لاحقًا.')
+          : t('Code incorrect ou expiré.', 'الرمز غير صحيح أو منتهي الصلاحية.'));
+      }
+    } on Exception {
+      if (mounted) setState(() => error = t('Connexion indisponible.', 'الاتصال غير متاح.'));
+    } finally {
+      client.close(force: true);
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  bool company = false;
   bool phoneSimulated = false;
   bool submitted = false;
 
