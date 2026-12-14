@@ -11,6 +11,7 @@ import 'catalog.dart';
 import 'catalog_items.dart';
 import 'archive.dart';
 import 'dashboard.dart';
+import 'electrician_search.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -442,6 +443,7 @@ class _Home extends State<HisabPro> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    title: 'Bau | باو',
     debugShowCheckedModeBanner: false, scaffoldMessengerKey: messenger,
     locale: Locale(ar ? 'ar' : 'fr'),
     supportedLocales: const [Locale('fr'), Locale('ar')],
@@ -489,7 +491,13 @@ class _Home extends State<HisabPro> {
         ),
       ),
     ),
-    home: Scaffold(appBar: AppBar(title: const Text('HisabPro'), actions: [
+    home: Scaffold(appBar: AppBar(title: const Text('Bau | باو'),
+      leading: Builder(builder: (ctx) => IconButton(
+        icon: const Icon(Icons.person_search_outlined),
+        tooltip: t('Trouver un électricien', 'البحث عن كهربائي'),
+        onPressed: () => Navigator.push(ctx, MaterialPageRoute<void>(
+          builder: (_) => ElectricianSearch(ar: ar))),
+      )), actions: [
       Builder(builder: (ctx) => IconButton(icon: const Icon(Icons.history),
         tooltip: t('Historique','السجل'),
         onPressed: () => Navigator.push(ctx, MaterialPageRoute(builder: (_) => ArchivePage(ar))))),

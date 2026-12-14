@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Bau | باو</title>
+  <rect width="512" height="512" fill="#0c2040"/>
+  <g fill="#f3cb76">
+    <rect x="114" y="185" width="133" height="62" rx="8"/>
+    <rect x="265" y="185" width="133" height="62" rx="8"/>
+    <rect x="114" y="265" width="57" height="62" rx="8"/>
+    <rect x="189" y="265" width="134" height="62" rx="8"/>
+    <rect x="341" y="265" width="57" height="62" rx="8"/>
+  </g>
+</svg>

@@ -1,0 +1,24 @@
+FICHE GOOGLE PLAY — FRANÇAIS
+
+Nom : Bau | باو
+Catégorie proposée : Professionnel
+
+Description courte (limite Google Play : 80 caractères) :
+Artisans, travaux et devis
+
+Description complète :
+Bau | باو accompagne les artisans au Maroc dans le suivi de leurs clients, de leur matériel et de leurs offres de travaux. Ajoutez votre client, choisissez vos fournitures et vos prestations, puis ajustez vos quantités et vos prix. Les montants sont calculés en dirhams marocains (MAD).
+
+• Créez et retrouvez vos fiches clients.
+• Modifiez les quantités et les prix du catalogue selon votre chantier.
+• Personnalisez vos devis avec le nom et le logo de votre entreprise.
+• Exportez vos devis en PDF et partagez-les, par exemple via WhatsApp.
+• Consultez vos devis et suivez leur statut : brouillon, envoyé ou accepté.
+• Utilisez l’application en français ou en arabe.
+
+À finaliser dans Play Console :
+- La recherche d’électriciens à Casablanca est une démo : les profils et les disponibilités sont fictifs. Aucun contact ni envoi de demande.
+- Identité réelle de l’éditeur, e-mail d’assistance et page de confidentialité propre à Bau | باو.
+- Déclaration de sécurité des données à vérifier sur la version réellement distribuée.
+- Bundle Android signé avec une clé d’importation dédiée à Bau | باو ; conserver l’identifiant d’application existant ma.markt.hisabpro.
+- Vérifier les conditions du test fermé pour ce compte avant de demander l’accès à la production.
