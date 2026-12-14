@@ -2,9 +2,9 @@ name: Bau | باو Android
 on:
   push:
     branches: [master]
-    paths: ['hisabpro/**', '.github/workflows/hisabpro.yml', '.github/workflows/devis-atlas-play-bundle.yml', 'src/**/hisabpro/**']
+    paths: ['hisabpro/**', '.github/workflows/hisabpro.yml', '.github/workflows/devis-atlas-play-bundle.yml', 'src/**/hisabpro/**', 'src/**/verification/**']
   pull_request:
-    paths: ['hisabpro/**', '.github/workflows/hisabpro.yml', '.github/workflows/devis-atlas-play-bundle.yml', 'src/**/hisabpro/**']
+    paths: ['hisabpro/**', '.github/workflows/hisabpro.yml', '.github/workflows/devis-atlas-play-bundle.yml', 'src/**/hisabpro/**', 'src/**/verification/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -50,6 +50,18 @@ jobs:
           name: Devis-Atlas-debug
           path: hisabpro/build/hisabpro-debug.apk
           if-no-files-found: error
+      - name: Build private WhatsApp pilot APK
+        if: github.event_name == 'pull_request'
+        working-directory: hisabpro
+        run: |
+          flutter build apk --debug --dart-define=BAU_WHATSAPP_PILOT=true
+          cp build/app/outputs/flutter-apk/app-debug.apk build/bau-whatsapp-pilot.apk
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: Bau-WhatsApp-Pilot
+          path: hisabpro/build/bau-whatsapp-pilot.apk
+          if-no-files-found: error
   calculator:
     runs-on: ubuntu-latest
     steps:
@@ -60,7 +72,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: mvn -B -Dtest=QuoteCalculatorTest,QuoteArchiveTest test
+      - run: mvn -B -Dtest=QuoteCalculatorTest,QuoteArchiveTest,VerificationCodesTest test
 
   publish-apk:
     name: Publish HisabPro APK
