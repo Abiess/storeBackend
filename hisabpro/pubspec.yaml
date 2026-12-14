@@ -21,3 +21,8 @@ flutter:
   assets:
     - assets/DejaVuSans.ttf
     - assets/copyright
+
+# image 4.11 calls archive's decodeLazy, absent in the resolved archive 4.0.9.
+# Remove this constraint after verifying a compatible pair in CI.
+dependency_overrides:
+  image: 4.5.4
