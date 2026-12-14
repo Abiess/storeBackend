@@ -2,9 +2,9 @@ name: Devis Atlas Android
 on:
   push:
     branches: [master]
-    paths: ['hisabpro/**', '.github/workflows/hisabpro.yml', 'src/**/hisabpro/**']
+    paths: ['hisabpro/**', '.github/workflows/hisabpro.yml', '.github/workflows/devis-atlas-play-bundle.yml', 'src/**/hisabpro/**']
   pull_request:
-    paths: ['hisabpro/**', '.github/workflows/hisabpro.yml', 'src/**/hisabpro/**']
+    paths: ['hisabpro/**', '.github/workflows/hisabpro.yml', '.github/workflows/devis-atlas-play-bundle.yml', 'src/**/hisabpro/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +22,7 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.38.5'
           channel: stable
       - name: Generate branded Android project and bundle licensed font
         run: |
