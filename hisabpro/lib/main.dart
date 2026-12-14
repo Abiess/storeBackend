@@ -442,6 +442,7 @@ class _Home extends State<HisabPro> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    title: 'Devis Atlas',
     debugShowCheckedModeBanner: false, scaffoldMessengerKey: messenger,
     locale: Locale(ar ? 'ar' : 'fr'),
     supportedLocales: const [Locale('fr'), Locale('ar')],
@@ -489,7 +490,7 @@ class _Home extends State<HisabPro> {
         ),
       ),
     ),
-    home: Scaffold(appBar: AppBar(title: const Text('HisabPro'), actions: [
+    home: Scaffold(appBar: AppBar(title: const Text('Devis Atlas'), actions: [
       Builder(builder: (ctx) => IconButton(icon: const Icon(Icons.history),
         tooltip: t('Historique','السجل'),
         onPressed: () => Navigator.push(ctx, MaterialPageRoute(builder: (_) => ArchivePage(ar))))),

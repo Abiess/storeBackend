@@ -1,0 +1,23 @@
+FICHE GOOGLE PLAY — FRANÇAIS
+
+Nom : Devis Atlas
+Catégorie proposée : Professionnel
+
+Description courte (limite Google Play : 80 caractères) :
+Créez vos devis en MAD et partagez-les en PDF avec vos clients.
+
+Description complète :
+Devis Atlas aide les artisans et les électriciens au Maroc à préparer leurs devis depuis leur téléphone. Ajoutez votre client, choisissez vos fournitures et vos prestations, puis ajustez vos quantités et vos prix. Les montants sont calculés en dirhams marocains (MAD).
+
+• Créez et retrouvez vos fiches clients.
+• Modifiez les quantités et les prix du catalogue selon votre chantier.
+• Personnalisez vos devis avec le nom et le logo de votre entreprise.
+• Exportez vos devis en PDF et partagez-les, par exemple via WhatsApp.
+• Consultez vos devis et suivez leur statut : brouillon, envoyé ou accepté.
+• Utilisez l’application en français ou en arabe.
+
+À finaliser dans Play Console :
+- Identité réelle de l’éditeur, e-mail d’assistance et page de confidentialité propre à Devis Atlas.
+- Déclaration de sécurité des données à vérifier sur la version réellement distribuée.
+- Bundle Android signé avec une clé d’importation dédiée à Devis Atlas ; conserver l’identifiant d’application existant ma.markt.hisabpro.
+- Vérifier les conditions du test fermé pour ce compte avant de demander l’accès à la production.

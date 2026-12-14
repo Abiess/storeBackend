@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Devis Atlas</title>
+  <defs>
+    <linearGradient id="navy" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#08152F"/><stop offset="1" stop-color="#112B50"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#FFE29A"/><stop offset="1" stop-color="#E0A845"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#navy)"/>
+  <!-- Sheet with folded corner. A two-peak Atlas range forms the quote's header. -->
+  <g fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M169 119h128l53 53v199c0 12-10 22-22 22H184c-12 0-22-10-22-22V141c0-12 10-22 22-22" stroke-width="18"/>
+    <path d="M297 120v38c0 8 6 14 14 14h38" stroke-width="15"/>
+    <path d="m191 253 49-64 37 45 14-17 28 36" stroke-width="17"/>
+    <path d="M203 294h108M203 329h75" stroke-width="12"/>
+  </g>
+</svg>

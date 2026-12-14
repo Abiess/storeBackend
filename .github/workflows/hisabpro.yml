@@ -1,4 +1,4 @@
-name: HisabPro Android
+name: Devis Atlas Android
 on:
   push:
     branches: [master]
@@ -23,11 +23,15 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: Generate Android project and bundle licensed font
+      - name: Generate branded Android project and bundle licensed font
         run: |
           flutter create --no-pub --platforms android --org ma.markt --project-name hisabpro "$RUNNER_TEMP/hisabpro"
           cp -r "$RUNNER_TEMP/hisabpro/android" hisabpro/
-          sed -i 's/android:label="hisabpro"/android:label="HisabPro"/' hisabpro/android/app/src/main/AndroidManifest.xml
+          manifest=hisabpro/android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="hisabpro"/android:label="Devis Atlas"/; s|@mipmap/ic_launcher|@drawable/devis_atlas_launcher|' "$manifest"
+          install -D hisabpro/branding/devis_atlas_launcher.xml hisabpro/android/app/src/main/res/drawable/devis_atlas_launcher.xml
+          grep -F 'android:label="Devis Atlas"' "$manifest"
+          grep -F 'android:icon="@drawable/devis_atlas_launcher"' "$manifest"
           sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' hisabpro/android/app/src/main/AndroidManifest.xml
           mkdir -p hisabpro/assets
           sudo apt-get install -y fonts-dejavu-core
@@ -42,7 +46,7 @@ jobs:
           cp build/app/outputs/flutter-apk/app-debug.apk build/hisabpro-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: HisabPro-debug
+          name: Devis-Atlas-debug
           path: hisabpro/build/hisabpro-debug.apk
           if-no-files-found: error
   calculator:
@@ -68,7 +72,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: HisabPro-debug
+          name: Devis-Atlas-debug
           path: publish
       - name: Publish stable download
         env:
@@ -81,5 +85,5 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" publish/hisabpro-debug.apk --clobber
           else
-            gh release create "$tag" publish/hisabpro-debug.apk --target "$GITHUB_SHA" --title "HisabPro Android-Testversion" --notes "Automatisch aktualisierte Debug-APK aus erfolgreichen master-Builds." --prerelease --latest=false
+            gh release create "$tag" publish/hisabpro-debug.apk --target "$GITHUB_SHA" --title "Devis Atlas Android-Testversion" --notes "Automatisch aktualisierte Debug-APK aus erfolgreichen master-Builds." --prerelease --latest=false
           fi
