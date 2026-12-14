@@ -9,3 +9,10 @@ The current registration is a local demo. Keep it separate from the live flow an
 - Start with a Meta test sender and explicitly allowed test recipient. Verify both templates, successful and expired codes, retries, and that no profile enters the public search. No production activation until provider setup and privacy disclosures are ready.
 
 Official reference: https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/upsert_message_templates/
+
+## Run the private pilot
+
+1. Set up a Meta Cloud API test sender and add the test handset as an allowed recipient in Meta. Use an approved Copy Code authentication template available in `fr` and `ar`, with a five-minute expiration notice.
+2. On a **separate HTTPS test backend**, configure `BAU_WHATSAPP_VERIFICATION_ENABLED=true`, `BAU_WHATSAPP_VERIFICATION_SENDER_ID`, `BAU_WHATSAPP_VERIFICATION_TOKEN`, `BAU_WHATSAPP_VERIFICATION_TEMPLATE`, and `BAU_WHATSAPP_VERIFICATION_TEST_RECIPIENTS` (comma-separated +212 mobile numbers). Keep the token and recipient list server-side. Do not enable on the main backend. The challenge store is bounded and in-memory for a single pilot instance only.
+3. Build from `hisabpro/` with `flutter build apk --debug --dart-define=BAU_WHATSAPP_PILOT=true --dart-define=BAU_WHATSAPP_PILOT_HOST=<test-hostname>`. The PR artifact with no host cannot send messages. Use a fresh device or a device without app data to avoid debug-signature migration problems.
+4. In Bau, open the registration, enter an allowed number and request a code, confirm actual WhatsApp receipt, then enter it in Bau. Verify an expired code is rejected and an accepted code cannot be reused. No profile is saved or made public in this build. No live WhatsApp delivery has been verified yet.
