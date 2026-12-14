@@ -18,6 +18,7 @@ class _ArtisanRegistrationState extends State<ArtisanRegistration> {
   final area = TextEditingController();
   final services = TextEditingController();
   static const pilot = bool.fromEnvironment('BAU_WHATSAPP_PILOT');
+  static const pilotHost = String.fromEnvironment('BAU_WHATSAPP_PILOT_HOST');
   final phone = TextEditingController();
   final code = TextEditingController();
   String? challenge;
@@ -26,6 +27,10 @@ class _ArtisanRegistrationState extends State<ArtisanRegistration> {
 
   Future<void> verify({required bool send}) async {
     if (busy) return;
+    if (pilotHost.isEmpty || pilotHost.toLowerCase() == 'api.markt.ma') {
+      setState(() => error = t('Serveur de test non configuré.', 'خادم الاختبار غير مضبوط.'));
+      return;
+    }
     if (send && phone.text.trim().isEmpty || !send && !RegExp(r'^[0-9]{6}
   bool phoneSimulated = false;
   bool submitted = false;
@@ -124,7 +129,7 @@ class _ArtisanRegistrationState extends State<ArtisanRegistration> {
     setState(() { busy = true; error = null; });
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     try {
-      final uri = Uri.https('api.markt.ma', '/api/public/bau/whatsapp-verification/${send ? 'send' : 'check'}');
+      final uri = Uri.https(pilotHost, '/api/public/bau/whatsapp-verification/${send ? 'send' : 'check'}');
       final req = await client.postUrl(uri);
       req.followRedirects = false;
       req.headers.contentType = ContentType.json;
